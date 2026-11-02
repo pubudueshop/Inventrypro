@@ -1137,6 +1137,13 @@
                         </div>
 
                         <p class="modal-section-title" style="margin-top: 10px;"><i class="fa-solid fa-receipt"></i> Invoice Information</p>
+                        <div class="form-group" style="text-align: left;">
+                            <label for="inv-type"><i class="fa-solid fa-file-invoice" style="color: var(--accent-blue);"></i> Invoice Type</label>
+                            <select id="inv-type">
+                                <option value="INVOICE">🧾 Commercial (Final) Invoice</option>
+                                <option value="PRO FORMA INVOICE">📋 Pro Forma Invoice</option>
+                            </select>
+                        </div>
                         <div class="form-row">
                             <div class="form-group" style="text-align: left;">
                                 <label for="inv-number">Invoice ID</label>
@@ -1146,6 +1153,44 @@
                                 <label for="inv-date">Invoice Date</label>
                                 <input type="date" id="inv-date">
                             </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group" style="text-align: left;">
+                                <label for="inv-payment-status"><i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i> Payment Status</label>
+                                <select id="inv-payment-status">
+                                    <option value="Paid">✅ Paid (Completed)</option>
+                                    <option value="Pending">⏳ Pending / To Collect</option>
+                                    <option value="Partial">🔄 Partial Payment</option>
+                                    <option value="Due">⚠️ Credit / Due</option>
+                                    <option value="COD">📦 Cash on Delivery (COD)</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="text-align: left;">
+                                <label for="inv-valid-until"><i class="fa-solid fa-calendar-xmark" style="color: var(--accent-orange);"></i> Invoice Valid Until</label>
+                                <input type="date" id="inv-valid-until">
+                            </div>
+                        </div>
+
+                        <p class="modal-section-title" style="margin-top: 10px;"><i class="fa-solid fa-shield-halved"></i> Warranty Details</p>
+                        <div class="form-row">
+                            <div class="form-group" style="text-align: left;">
+                                <label for="inv-warranty-period"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-blue);"></i> Warranty Period</label>
+                                <input type="text" id="inv-warranty-period" placeholder="e.g. 1 Year, 6 Months, No Warranty">
+                            </div>
+                            <div class="form-group" style="text-align: left;">
+                                <label for="inv-warranty-type"><i class="fa-solid fa-tag" style="color: var(--accent-purple);"></i> Warranty Type</label>
+                                <select id="inv-warranty-type">
+                                    <option value="No Warranty">🚫 No Warranty</option>
+                                    <option value="Manufacturer Warranty">🏭 Manufacturer Warranty</option>
+                                    <option value="Shop Warranty">🏪 Shop / Seller Warranty</option>
+                                    <option value="Replacement Warranty">🔄 Replacement Warranty</option>
+                                    <option value="Repair Warranty">🔧 Repair Warranty</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group" style="text-align: left;">
+                            <label for="inv-warranty-terms"><i class="fa-solid fa-file-lines" style="color: var(--accent-orange);"></i> Warranty Terms / Notes (Optional)</label>
+                            <textarea id="inv-warranty-terms" rows="2" placeholder="e.g. Warranty covers manufacturing defects only. Physical damage is not covered. Bring original invoice for claims." style="width:100%; resize:vertical; background: var(--input-bg, rgba(255,255,255,0.07)); border: 1px solid var(--panel-border); border-radius: 8px; color: var(--text-main); padding: 8px 10px; font-family: inherit; font-size: 0.88rem;"></textarea>
                         </div>
 
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
@@ -1178,9 +1223,11 @@
                                     <p>Tel: +94 78 915 5130 | ichouse.lk</p>
                                 </div>
                                 <div class="inv-meta">
-                                    <h2>INVOICE</h2>
+                                    <h2 id="preview-inv-type">INVOICE</h2>
                                     <p><strong>Invoice ID:</strong> <span id="preview-inv-id">#PE-1785650307773-877</span></p>
                                     <p><span>Date:</span> <span id="preview-inv-date">02 Aug 2026</span></p>
+                                    <p id="preview-valid-until-row" style="display:none;"><span>Valid Until:</span> <span id="preview-valid-until" style="color:#ef4444; font-weight:600;"></span></p>
+                                    <p><span>Payment:</span> <span id="preview-payment-status" style="font-weight:700; color:#16a34a;">✅ Paid</span></p>
                                 </div>
                             </div>
 
@@ -1222,6 +1269,18 @@
                                 <div class="inv-total-card">
                                     <span>TOTAL</span>
                                     <strong id="preview-grand-total">LKR 1,240</strong>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div id="preview-warranty-section" style="display:none; margin-bottom: 12px; padding: 10px 14px; background: rgba(37,99,235,0.06); border: 1px solid rgba(37,99,235,0.2); border-radius: 8px;">
+                                <div style="font-size: 0.72rem; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;"><i class="fa-solid fa-shield-halved"></i> Warranty Information</div>
+                                <div style="display:flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem;">
+                                    <div><span style="color: #64748b;">Period:</span> <strong id="preview-warranty-period">—</strong></div>
+                                    <div><span style="color: #64748b;">Type:</span> <strong id="preview-warranty-type">—</strong></div>
+                                </div>
+                                <div id="preview-warranty-terms-wrap" style="display:none; margin-top: 6px; font-size: 0.78rem; color: #475569;">
+                                    <span style="color:#64748b;">Terms:</span> <span id="preview-warranty-terms"></span>
                                 </div>
                             </div>
 
@@ -2390,7 +2449,7 @@
                         <div style="display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--panel-border);">
                             <!-- Search -->
                             <div style="flex: 1; min-width: 200px;">
-                                <input type="text" id="sales-filter-search" placeholder="🔍 Search by Order #, Item, Customer, Tracking..." oninput="renderSalesTable()" style="width: 100%; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main);">
+                                <input type="text" id="sales-filter-search" placeholder="🔍 Search by Order #, Item, Customer, Tracking..." oninput="debouncedRenderSalesTable()" style="width: 100%; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main);">
                             </div>
 
                             <!-- Payment Method Filter -->
@@ -2474,15 +2533,15 @@
         </main>
     </div>
 
-    <!-- jsPDF, AutoTable and html2canvas for PDF generation -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <!-- jsPDF, AutoTable and html2canvas for PDF generation (deferred for fast initial load) -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
     
     <!-- Application Logic -->
     <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 let db;
@@ -2494,6 +2553,13 @@ let unsubscribeBills = null;
 let inventoryData = [];
 let expensesData = [];
 let currentExpensePeriod = 'all';
+
+// State flags for performance and instant caching
+let isInventoryLoading = true;
+let isExpensesLoading = true;
+let isBillsLoading = true;
+let currentActiveMainTab = 'inventory';
+let dirtyTabs = { sales: true, costs: true, profit: true, bills: true, inventory: false };
 
 const addItemForm = document.getElementById('add-item-form');
 const inventoryTbody = document.getElementById('inventory-tbody');
@@ -2852,6 +2918,7 @@ let billsData = [];
 
 // --- Tab Switching Logic ---
 window.switchMainTab = (tabName) => {
+    currentActiveMainTab = tabName;
     const invTab = document.getElementById('inventory-view-tab');
     const salesTab = document.getElementById('sales-view-tab');
     const costsTab = document.getElementById('costs-view-tab');
@@ -2881,15 +2948,18 @@ window.switchMainTab = (tabName) => {
         if (salesBtn) salesBtn.classList.add('active', 'active-sales');
         populatePosItemDropdown();
         renderSalesTab();
+        dirtyTabs.sales = false;
     } else if (tabName === 'costs') {
         costsTab.classList.remove('hidden');
         costsBtn.classList.add('active', 'active-cost');
         renderExpenses();
+        dirtyTabs.costs = false;
     } else if (tabName === 'profit') {
         profitTab.classList.remove('hidden');
         profitBtn.classList.add('active', 'active-profit');
         populateProfitCategoryDropdown();
         renderProfitAnalytics();
+        dirtyTabs.profit = false;
     } else if (tabName === 'bills') {
         if (billsTab) billsTab.classList.remove('hidden');
         if (billsBtn) billsBtn.classList.add('active', 'active-bills');
@@ -2897,12 +2967,14 @@ window.switchMainTab = (tabName) => {
         populateAllShopSuggestions();
         renderBillsTable();
         updateBillsStats();
+        dirtyTabs.bills = false;
     } else {
         invTab.classList.remove('hidden');
         invBtn.classList.add('active');
         populateAllShopSuggestions();
         renderTable();
         updateDashboard();
+        dirtyTabs.inventory = false;
     }
 };
 
@@ -3088,7 +3160,16 @@ function populateExpenseItemDropdowns() {
 
 function initializeFirebase() {
     const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
+    try {
+        db = initializeFirestore(app, {
+            localCache: persistentLocalCache({
+                tabManager: persistentMultipleTabManager()
+            })
+        });
+    } catch (e) {
+        console.warn("Could not enable persistent cache, falling back to getFirestore:", e);
+        db = getFirestore(app);
+    }
     auth = getAuth(app);
 
     // Ensure session persistence across device restarts
@@ -3196,6 +3277,7 @@ function initializeFirebase() {
             inventoryData = [];
             expensesData = [];
             billsData = [];
+            isInventoryLoading = false;
             renderTable();
             updateDashboard();
             renderExpenses();
@@ -3216,9 +3298,14 @@ function startDataListeners() {
     stopDataListeners();
     if (!db) return;
 
+    // Show initial loading row in inventory table
+    isInventoryLoading = true;
+    renderTable();
+
     // 1. Inventory Listener
     const qInv = query(collection(db, "inventory"), orderBy("date", "desc"));
     unsubscribeInv = onSnapshot(qInv, (querySnapshot) => {
+        isInventoryLoading = false;
         inventoryData = [];
         querySnapshot.forEach((doc) => {
             inventoryData.push({ id: doc.id, ...doc.data() });
@@ -3228,13 +3315,27 @@ function startDataListeners() {
         populateProfitCategoryDropdown();
         populateBillLinkedItemsDropdown();
         populateAllShopSuggestions();
-        renderTable();
         updateDashboard();
-        renderExpenses();
-        renderProfitAnalytics();
-        populatePosItemDropdown();
-        renderSalesTab();
+
+        // Mark other tabs as dirty so they render smoothly when switched to
+        dirtyTabs.sales = true;
+        dirtyTabs.profit = true;
+
+        if (currentActiveMainTab === 'inventory') {
+            renderTable();
+            dirtyTabs.inventory = false;
+        } else if (currentActiveMainTab === 'sales') {
+            populatePosItemDropdown();
+            renderSalesTab();
+            dirtyTabs.sales = false;
+        } else if (currentActiveMainTab === 'profit') {
+            populateProfitCategoryDropdown();
+            renderProfitAnalytics();
+            dirtyTabs.profit = false;
+        }
     }, (error) => {
+        isInventoryLoading = false;
+        renderTable();
         console.error("Error fetching inventory data: ", error);
         if (currentUser) {
             alert("Error connecting to database. Please check your Firestore security rules.");
@@ -3244,30 +3345,49 @@ function startDataListeners() {
     // 2. Expenses Listener
     const qExp = query(collection(db, "expenses"), orderBy("date", "desc"));
     unsubscribeExp = onSnapshot(qExp, (querySnapshot) => {
+        isExpensesLoading = false;
         expensesData = [];
         querySnapshot.forEach((doc) => {
             expensesData.push({ id: doc.id, ...doc.data() });
         });
         populateExpenseCategoryDropdowns();
-        renderExpenses();
         updateDashboard();
-        renderProfitAnalytics();
+
+        dirtyTabs.costs = true;
+        dirtyTabs.profit = true;
+
+        if (currentActiveMainTab === 'costs') {
+            renderExpenses();
+            dirtyTabs.costs = false;
+        } else if (currentActiveMainTab === 'profit') {
+            renderProfitAnalytics();
+            dirtyTabs.profit = false;
+        }
     }, (error) => {
+        isExpensesLoading = false;
         console.error("Error fetching expenses data: ", error);
     });
 
     // 3. Purchase Bills Listener
     const qBills = query(collection(db, "purchase_bills"), orderBy("date", "desc"));
     unsubscribeBills = onSnapshot(qBills, (querySnapshot) => {
+        isBillsLoading = false;
         billsData = [];
         querySnapshot.forEach((doc) => {
             billsData.push({ id: doc.id, ...doc.data() });
         });
         populateBillLinkedItemsDropdown();
         populateBillsShopFilter();
-        renderBillsTable();
-        updateBillsStats();
+
+        dirtyTabs.bills = true;
+
+        if (currentActiveMainTab === 'bills') {
+            renderBillsTable();
+            updateBillsStats();
+            dirtyTabs.bills = false;
+        }
     }, (error) => {
+        isBillsLoading = false;
         console.error("Error fetching bills data: ", error);
     });
 }
@@ -4090,7 +4210,7 @@ window.openShopDetailsModal = (id) => {
                     </div>
                     <div class="shop-details-photo-grid">
                         ${photos.map((p, idx) => `
-                            <img src="${p}" class="shop-details-thumb" onclick="openPhotoLightbox('${item.id}', ${idx})" title="Click to view full photo">
+                            <img src="${p}" class="shop-details-thumb" loading="lazy" decoding="async" onclick="openPhotoLightbox('${item.id}', ${idx})" title="Click to view full photo">
                         `).join('')}
                     </div>
                 </div>
@@ -4137,33 +4257,28 @@ window.openShopDetailsModal = (id) => {
 
     // Render Shop Summary Breakdown Table
     const shopSummaryTbody = document.getElementById('sd-shop-summary-tbody');
-    shopSummaryTbody.innerHTML = '';
-
-    uniqueShops.forEach(shopName => {
+    const shopSummaryRows = uniqueShops.map(shopName => {
         const data = shopMap[shopName];
         const avgPrice = data.totalQty > 0 ? data.totalSpent / data.totalQty : 0;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><strong><i class="fa-solid fa-store" style="color:#a78bfa; margin-right:6px;"></i>${shopName}</strong></td>
-            <td><span class="badge" style="background:rgba(245,158,11,0.15); color:var(--accent-orange);">${data.batchCount} batch${data.batchCount > 1 ? 'es' : ''}</span></td>
-            <td><strong>${data.totalQty}</strong> Pcs</td>
-            <td>${formatCurrency(avgPrice)}</td>
-            <td><strong style="color:var(--accent-green);">${formatCurrency(data.totalSpent)}</strong></td>
+        return `
+            <tr>
+                <td><strong><i class="fa-solid fa-store" style="color:#a78bfa; margin-right:6px;"></i>${escapeHtml(shopName)}</strong></td>
+                <td><span class="badge" style="background:rgba(245,158,11,0.15); color:var(--accent-orange);">${data.batchCount} batch${data.batchCount > 1 ? 'es' : ''}</span></td>
+                <td><strong>${data.totalQty}</strong> Pcs</td>
+                <td>${formatCurrency(avgPrice)}</td>
+                <td><strong style="color:var(--accent-green);">${formatCurrency(data.totalSpent)}</strong></td>
+            </tr>
         `;
-        shopSummaryTbody.appendChild(tr);
     });
+    shopSummaryTbody.innerHTML = shopSummaryRows.join('');
 
     // Render Full Purchase Batch History Table
     const batchHistoryTbody = document.getElementById('sd-batch-history-tbody');
-    batchHistoryTbody.innerHTML = '';
-
     const indexedBatches = batches.map((b, idx) => ({ ...b, originalIndex: idx }));
     indexedBatches.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-    indexedBatches.forEach(b => {
+    const batchRows = indexedBatches.map(b => {
         const cost = (b.buyQty || 0) * (b.buyPrice || 0);
-        const tr = document.createElement('tr');
-
         let deleteBtn = '-';
         if (batches.length > 1) {
             deleteBtn = `
@@ -4172,30 +4287,29 @@ window.openShopDetailsModal = (id) => {
                 </button>
             `;
         }
-
-        tr.innerHTML = `
-            <td>${formatDateDisplay(b.date)}</td>
-            <td><strong>${b.shop || item.shop || 'Unknown'}</strong></td>
-            <td>${b.buyQty} Pcs</td>
-            <td>${formatCurrency(b.buyPrice)}</td>
-            <td><strong>${formatCurrency(cost)}</strong></td>
-            <td>${deleteBtn}</td>
+        return `
+            <tr>
+                <td>${formatDateDisplay(b.date)}</td>
+                <td><strong>${escapeHtml(b.shop || item.shop || 'Unknown')}</strong></td>
+                <td>${b.buyQty} Pcs</td>
+                <td>${formatCurrency(b.buyPrice)}</td>
+                <td><strong>${formatCurrency(cost)}</strong></td>
+                <td>${deleteBtn}</td>
+            </tr>
         `;
-        batchHistoryTbody.appendChild(tr);
     });
+    batchHistoryTbody.innerHTML = batchRows.join('');
 
     // Render Full Sales History Table
     const salesHistoryTbody = document.getElementById('sd-sales-history-tbody');
     if (salesHistoryTbody) {
-        salesHistoryTbody.innerHTML = '';
         const sales = getSales(item);
         const sortedSales = [...sales].sort((a, b) => new Date(b.date) - new Date(a.date));
 
         if (sortedSales.length === 0) {
             salesHistoryTbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:12px;">No sales recorded yet for this item.</td></tr>`;
         } else {
-            sortedSales.forEach(s => {
-                const tr = document.createElement('tr');
+            const salesRows = sortedSales.map(s => {
                 const isLegacy = (s.id || '').startsWith('legacy_');
                 let deleteBtn = '-';
                 if (!isLegacy) {
@@ -4238,19 +4352,21 @@ window.openShopDetailsModal = (id) => {
                     statusBadge = `<span class="category-badge badge-green" style="font-size:0.68rem; margin-top:2px; display:inline-block;"><i class="fa-solid fa-circle-check"></i> Paid</span>`;
                 }
 
-                tr.innerHTML = `
-                    <td>${formatDateDisplay(s.date)}</td>
-                    <td>${customerCell}</td>
-                    <td><strong>${s.qty}</strong> Pcs</td>
-                    <td>${formatCurrency(s.unitPrice)}</td>
-                    <td><strong style="color:var(--accent-green);">${formatCurrency(s.revenue)}</strong></td>
-                    <td>${getSaleChannelBadge(channel)}</td>
-                    <td>${getPaymentBadge(payment)}<div>${statusBadge}</div></td>
-                    <td>${getDeliveryBadge(delivery, note)}</td>
-                    <td>${deleteBtn}</td>
+                return `
+                    <tr>
+                        <td>${formatDateDisplay(s.date)}</td>
+                        <td>${customerCell}</td>
+                        <td><strong>${s.qty}</strong> Pcs</td>
+                        <td>${formatCurrency(s.unitPrice)}</td>
+                        <td><strong style="color:var(--accent-green);">${formatCurrency(s.revenue)}</strong></td>
+                        <td>${getSaleChannelBadge(channel)}</td>
+                        <td>${getPaymentBadge(payment)}<div>${statusBadge}</div></td>
+                        <td>${getDeliveryBadge(delivery, note)}</td>
+                        <td>${deleteBtn}</td>
+                    </tr>
                 `;
-                salesHistoryTbody.appendChild(tr);
             });
+            salesHistoryTbody.innerHTML = salesRows.join('');
         }
     }
 
@@ -4495,10 +4611,25 @@ function getFilteredData() {
 }
 
 function renderTable() {
-    inventoryTbody.innerHTML = '';
+    if (isInventoryLoading && inventoryData.length === 0) {
+        emptyState.classList.add('hidden');
+        inventoryTbody.parentElement.classList.remove('hidden');
+        inventoryTbody.innerHTML = `
+            <tr>
+                <td colspan="12" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--accent-blue); margin-bottom: 12px; display: block;"></i>
+                    <div style="font-weight: 600; font-size: 1rem; color: var(--text-main);">Loading inventory items & details...</div>
+                    <small style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px; display: block;">Syncing with cloud database</small>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
     const filteredData = getFilteredData();
     
     if (filteredData.length === 0) {
+        inventoryTbody.innerHTML = '';
         emptyState.classList.remove('hidden');
         inventoryTbody.parentElement.classList.add('hidden');
         return;
@@ -4507,6 +4638,7 @@ function renderTable() {
     emptyState.classList.add('hidden');
     inventoryTbody.parentElement.classList.remove('hidden');
 
+    const rows = [];
     filteredData.forEach(item => {
         const batches = getBatches(item);
         let totalInvestment = 0;
@@ -4611,7 +4743,7 @@ function renderTable() {
         if (photos.length > 0) {
             photoDisplay = `
                 <div class="table-photo-thumb-wrap" onclick="openPhotoLightbox('${item.id}', 0)" title="Click to view ${photos.length} photo${photos.length > 1 ? 's' : ''}">
-                    <img src="${photos[0]}" class="table-photo-thumb" alt="${safeEscape(item.name)}">
+                    <img src="${photos[0]}" class="table-photo-thumb" loading="lazy" decoding="async" alt="${safeEscape(item.name)}">
                     ${photos.length > 1 ? `<span class="table-photo-count">+${photos.length - 1}</span>` : ''}
                 </div>
             `;
@@ -4623,23 +4755,25 @@ function renderTable() {
             `;
         }
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${formatDateDisplay(item.date)}</td>
-            <td style="text-align: center; vertical-align: middle;">${photoDisplay}</td>
-            <td><strong>${item.name}</strong> ${categoryBadge}${shopDisplay}</td>
-            <td>${item.buyQty}</td>
-            <td>${batches.length > 1 ? '<small style="color:var(--text-muted)">Avg: </small>' : ''}${formatCurrency(avgBuyPrice)}</td>
-            <td>${formatCurrency(totalBuyPrice)}</td>
-            <td>${sellQtyText}</td>
-            <td>${totalSellText}</td>
-            <td>${costsDisplay}</td>
-            <td class="${profitClass}"><strong>${profitText}</strong></td>
-            <td>${stockBadge}</td>
-            <td style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">${actionButtons}</td>
-        `;
-        inventoryTbody.appendChild(tr);
+        rows.push(`
+            <tr>
+                <td>${formatDateDisplay(item.date)}</td>
+                <td style="text-align: center; vertical-align: middle;">${photoDisplay}</td>
+                <td><strong>${escapeHtml(item.name)}</strong> ${categoryBadge}${shopDisplay}</td>
+                <td>${item.buyQty}</td>
+                <td>${batches.length > 1 ? '<small style="color:var(--text-muted)">Avg: </small>' : ''}${formatCurrency(avgBuyPrice)}</td>
+                <td>${formatCurrency(totalBuyPrice)}</td>
+                <td>${sellQtyText}</td>
+                <td>${totalSellText}</td>
+                <td>${costsDisplay}</td>
+                <td class="${profitClass}"><strong>${profitText}</strong></td>
+                <td>${stockBadge}</td>
+                <td style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">${actionButtons}</td>
+            </tr>
+        `);
     });
+
+    inventoryTbody.innerHTML = rows.join('');
 }
 
 
@@ -4720,7 +4854,15 @@ function handleFilterChange() {
 filterStartDate.addEventListener('change', handleFilterChange);
 filterEndDate.addEventListener('change', handleFilterChange);
 document.getElementById('filter-category').addEventListener('change', handleFilterChange);
-document.getElementById('search-input').addEventListener('input', handleFilterChange);
+
+let searchDebounceTimer = null;
+const searchInputEl = document.getElementById('search-input');
+if (searchInputEl) {
+    searchInputEl.addEventListener('input', () => {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(handleFilterChange, 150);
+    });
+}
 document.getElementById('search-btn').addEventListener('click', handleFilterChange);
 
 clearFilterBtn.addEventListener('click', () => {
@@ -5335,34 +5477,33 @@ function renderExpenses() {
     // 2. Render Category Breakdown Progress Bars
     const breakdownContainer = document.getElementById('expense-category-breakdown-list');
     if (breakdownContainer) {
-        breakdownContainer.innerHTML = '';
         const sortedCats = Object.keys(categoryTotals).sort((a, b) => categoryTotals[b] - categoryTotals[a]);
 
         if (sortedCats.length === 0) {
             breakdownContainer.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:10px 0;">No expenses recorded in this period.</div>';
         } else {
             const colors = ['#ef4444', '#f59e0b', '#8b5cf6', '#3b82f6', '#ec4899', '#14b8a6', '#94a3b8'];
-            sortedCats.forEach((cat, idx) => {
+            const barHtml = sortedCats.map((cat, idx) => {
                 const total = categoryTotals[cat];
                 const pct = grandTotal > 0 ? ((total / grandTotal) * 100).toFixed(1) : 0;
                 const color = colors[idx % colors.length];
 
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'breakdown-item';
-                itemDiv.innerHTML = `
-                    <div class="breakdown-header">
-                        <span style="font-weight:600; display:flex; align-items:center; gap:6px;">
-                            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color};"></span>
-                            ${cat}
-                        </span>
-                        <span><strong>${formatCurrency(total)}</strong> <small style="color:var(--text-muted)">(${pct}%)</small></span>
-                    </div>
-                    <div class="breakdown-bar-bg">
-                        <div class="breakdown-bar-fill" style="width:${pct}%; background:${color};"></div>
+                return `
+                    <div class="breakdown-item">
+                        <div class="breakdown-header">
+                            <span style="font-weight:600; display:flex; align-items:center; gap:6px;">
+                                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color};"></span>
+                                ${escapeHtml(cat)}
+                            </span>
+                            <span><strong>${formatCurrency(total)}</strong> <small style="color:var(--text-muted)">(${pct}%)</small></span>
+                        </div>
+                        <div class="breakdown-bar-bg">
+                            <div class="breakdown-bar-fill" style="width:${pct}%; background:${color};"></div>
+                        </div>
                     </div>
                 `;
-                breakdownContainer.appendChild(itemDiv);
-            });
+            }).join('');
+            breakdownContainer.innerHTML = barHtml;
         }
     }
 
@@ -5376,12 +5517,12 @@ function renderExpenses() {
     if (expenseEmptyState) expenseEmptyState.classList.add('hidden');
     if (expensesTbody.parentElement) expensesTbody.parentElement.classList.remove('hidden');
 
-    filteredExpenses.forEach(exp => {
+    const rows = filteredExpenses.map(exp => {
         const categoryBadge = getExpenseCategoryBadge(exp.category);
 
         let linkedItemDisplay = '<span style="color:var(--text-muted); font-size:0.82rem;">General Business</span>';
         if (exp.itemName) {
-            const itemCatInfo = exp.itemCategory ? ` <small style="color:var(--text-muted)">(${exp.itemCategory})</small>` : '';
+            const itemCatInfo = exp.itemCategory ? ` <small style="color:var(--text-muted)">(${escapeHtml(exp.itemCategory)})</small>` : '';
             linkedItemDisplay = `<span class="expense-item-link" onclick="switchMainTab('inventory')" style="cursor:pointer;" title="Click to view in Inventory"><i class="fa-solid fa-cube"></i> ${escapeHtml(exp.itemName)}${itemCatInfo}</span>`;
         }
 
@@ -5410,17 +5551,19 @@ function renderExpenses() {
             </button>
         `;
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${formatDateDisplay(exp.date)}</td>
-            <td>${categoryBadge}</td>
-            <td>${descDisplay}</td>
-            <td>${linkedItemDisplay}</td>
-            <td style="text-align: right; font-weight: 700; color: #ef4444;">${formatCurrency(exp.amount || 0)}</td>
-            <td style="display: flex; gap: 6px; align-items: center;">${actionButtons}</td>
+        return `
+            <tr>
+                <td>${formatDateDisplay(exp.date)}</td>
+                <td>${categoryBadge}</td>
+                <td>${descDisplay}</td>
+                <td>${linkedItemDisplay}</td>
+                <td style="text-align: right; font-weight: 700; color: #ef4444;">${formatCurrency(exp.amount || 0)}</td>
+                <td style="display: flex; gap: 6px; align-items: center;">${actionButtons}</td>
+            </tr>
         `;
-        expensesTbody.appendChild(tr);
     });
+
+    expensesTbody.innerHTML = rows.join('');
 }
 
 // Expense Filter listeners
@@ -6698,6 +6841,14 @@ window.openInvoiceModal = (selectedItemId = null) => {
         invDateInput.valueAsDate = new Date();
     }
 
+    // Set default valid-until to 30 days from today if empty
+    const invValidUntilInput = document.getElementById('inv-valid-until');
+    if (invValidUntilInput && !invValidUntilInput.value) {
+        const validDate = new Date();
+        validDate.setDate(validDate.getDate() + 30);
+        invValidUntilInput.valueAsDate = validDate;
+    }
+
     // Populate initial items
     invoiceItemsState = [];
     if (selectedItemId) {
@@ -6938,9 +7089,63 @@ function updateInvoicePreview() {
     // 2. Invoice Metadata
     const invId = document.getElementById('inv-number').value || '#PE-1785650307773-877';
     const invDate = document.getElementById('inv-date').value;
+    const invType = document.getElementById('inv-type') ? document.getElementById('inv-type').value : 'INVOICE';
 
     document.getElementById('preview-inv-id').textContent = invId;
     document.getElementById('preview-inv-date').textContent = formatDateForInvoice(invDate);
+    const invTypeEl = document.getElementById('preview-inv-type');
+    if (invTypeEl) invTypeEl.textContent = invType;
+
+    // Payment Status
+    const paymentStatus = document.getElementById('inv-payment-status') ? document.getElementById('inv-payment-status').value : 'Paid';
+    const paymentStatusColors = {
+        'Paid': '#16a34a', 'Pending': '#d97706', 'Partial': '#2563eb', 'Due': '#dc2626', 'COD': '#7c3aed'
+    };
+    const paymentStatusLabels = {
+        'Paid': '✅ Paid', 'Pending': '⏳ Pending', 'Partial': '🔄 Partial Payment', 'Due': '⚠️ Credit / Due', 'COD': '📦 COD'
+    };
+    const psEl = document.getElementById('preview-payment-status');
+    if (psEl) {
+        psEl.textContent = paymentStatusLabels[paymentStatus] || paymentStatus;
+        psEl.style.color = paymentStatusColors[paymentStatus] || '#16a34a';
+    }
+
+    // Valid Until
+    const validUntil = document.getElementById('inv-valid-until') ? document.getElementById('inv-valid-until').value : '';
+    const validUntilRow = document.getElementById('preview-valid-until-row');
+    const validUntilEl = document.getElementById('preview-valid-until');
+    if (validUntilRow && validUntilEl) {
+        if (validUntil) {
+            validUntilEl.textContent = formatDateForInvoice(validUntil);
+            validUntilRow.style.display = '';
+        } else {
+            validUntilRow.style.display = 'none';
+        }
+    }
+
+    // Warranty
+    const warrantyPeriod = document.getElementById('inv-warranty-period') ? document.getElementById('inv-warranty-period').value.trim() : '';
+    const warrantyType   = document.getElementById('inv-warranty-type')   ? document.getElementById('inv-warranty-type').value   : 'No Warranty';
+    const warrantyTerms  = document.getElementById('inv-warranty-terms')  ? document.getElementById('inv-warranty-terms').value.trim()  : '';
+    const warrantySect   = document.getElementById('preview-warranty-section');
+    const wPeriodEl      = document.getElementById('preview-warranty-period');
+    const wTypeEl        = document.getElementById('preview-warranty-type');
+    const wTermsWrap     = document.getElementById('preview-warranty-terms-wrap');
+    const wTermsEl       = document.getElementById('preview-warranty-terms');
+    if (warrantySect) {
+        const hasWarranty = warrantyPeriod || warrantyType !== 'No Warranty' || warrantyTerms;
+        warrantySect.style.display = hasWarranty ? '' : 'none';
+        if (wPeriodEl) wPeriodEl.textContent = warrantyPeriod || '—';
+        if (wTypeEl)   wTypeEl.textContent   = warrantyType   || '—';
+        if (wTermsWrap && wTermsEl) {
+            if (warrantyTerms) {
+                wTermsEl.textContent = warrantyTerms;
+                wTermsWrap.style.display = '';
+            } else {
+                wTermsWrap.style.display = 'none';
+            }
+        }
+    }
 
     // 3. Line Items Table
     const tbody = document.getElementById('preview-items-tbody');
@@ -6972,7 +7177,7 @@ function updateInvoicePreview() {
 }
 
 // Event Listeners for inputs
-['inv-cust-name', 'inv-cust-addr1', 'inv-cust-addr2', 'inv-cust-phone', 'inv-number', 'inv-date', 'inv-shipping'].forEach(id => {
+['inv-cust-name', 'inv-cust-addr1', 'inv-cust-addr2', 'inv-cust-phone', 'inv-number', 'inv-date', 'inv-shipping', 'inv-payment-status', 'inv-valid-until', 'inv-warranty-period', 'inv-warranty-type', 'inv-warranty-terms', 'inv-type'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
         el.addEventListener('input', updateInvoicePreview);
@@ -7005,7 +7210,7 @@ function printInvoice() {
         .inv-brand h1 { color: #2563eb; font-size: 18pt; font-weight: 800; margin: 0 0 3px 0; letter-spacing: -0.5px; }
         .inv-brand p { color: #64748b; font-size: 8.5pt; margin: 1.5px 0; }
         .inv-meta { text-align: right; }
-        .inv-meta h2 { color: #2563eb; font-size: 20pt; font-weight: 800; letter-spacing: 1px; margin: 0 0 5px 0; }
+        .inv-meta h2 { color: #2563eb; font-size: 20pt; font-weight: 800; letter-spacing: 1px; margin: 0 0 5px 0; word-break: break-word; }
         .inv-meta p { color: #1e293b; font-size: 8.5pt; margin: 2px 0; }
         .inv-meta p span { color: #64748b; }
 
@@ -7031,6 +7236,11 @@ function printInvoice() {
         .inv-total-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 28px; min-width: 220px; }
         .inv-total-card span { font-size: 10pt; font-weight: 700; letter-spacing: 0.5px; }
         .inv-total-card strong { font-size: 12pt; font-weight: 800; }
+
+        #preview-warranty-section { background: #eff6ff !important; border: 1px solid #93c5fd !important; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
+        #preview-warranty-section > div:first-child { color: #1d4ed8 !important; }
+        #preview-inv-type { font-size: clamp(11pt, 3vw, 20pt); }
+        .inv-meta p span { color: #64748b; }
 
         .inv-footer { border-top: 1px solid #e2e8f0; padding-top: 12px; text-align: center; margin-top: 20px; }
         .inv-footer h4 { color: #2563eb; font-size: 9pt; font-weight: 700; margin-bottom: 3px; }
@@ -7079,6 +7289,14 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
         const custPhone = document.getElementById('inv-cust-phone').value || '';
         const invId = document.getElementById('inv-number').value || '#PE-1785650307773-877';
         const invDate = document.getElementById('inv-date').value;
+        const paymentStatus = document.getElementById('inv-payment-status') ? document.getElementById('inv-payment-status').value : 'Paid';
+        const validUntil = document.getElementById('inv-valid-until') ? document.getElementById('inv-valid-until').value : '';
+        const warrantyPeriod = document.getElementById('inv-warranty-period') ? document.getElementById('inv-warranty-period').value.trim() : '';
+        const warrantyType   = document.getElementById('inv-warranty-type')   ? document.getElementById('inv-warranty-type').value   : 'No Warranty';
+        const warrantyTerms  = document.getElementById('inv-warranty-terms')  ? document.getElementById('inv-warranty-terms').value.trim()  : '';
+        const invType = document.getElementById('inv-type') ? document.getElementById('inv-type').value : 'INVOICE';
+        // Scale font for longer title
+        const invTypeFontSize = invType.length > 8 ? 14 : 22;
 
         // 1. Header Brand (Left)
         doc.setFont('helvetica', 'bold');
@@ -7095,9 +7313,9 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
 
         // 2. Header Invoice Meta (Right)
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(22);
+        doc.setFontSize(invTypeFontSize);
         doc.setTextColor(37, 99, 235);
-        doc.text('INVOICE', pageWidth - margin, 20, { align: 'right' });
+        doc.text(invType, pageWidth - margin, 20, { align: 'right' });
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);
@@ -7108,13 +7326,24 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
         doc.setTextColor(100, 116, 139);
         doc.text(`Date: ${formatDateForInvoice(invDate)}`, pageWidth - margin, 31, { align: 'right' });
 
+        // Payment Status & Valid Until (right-aligned under date)
+        const pdfPaymentLabels = {
+            'Paid': 'Paid', 'Pending': 'Pending', 'Partial': 'Partial Payment', 'Due': 'Credit / Due', 'COD': 'Cash on Delivery'
+        };
+        doc.setFontSize(8.5);
+        doc.text(`Payment: ${pdfPaymentLabels[paymentStatus] || paymentStatus}`, pageWidth - margin, 35.5, { align: 'right' });
+        if (validUntil) {
+            doc.text(`Valid Until: ${formatDateForInvoice(validUntil)}`, pageWidth - margin, 40, { align: 'right' });
+        }
+
         // 3. Blue Line Divider
         doc.setDrawColor(37, 99, 235);
         doc.setLineWidth(0.8);
-        doc.line(margin, 37, pageWidth - margin, 37);
+        const dividerY = validUntil ? 44 : 37;
+        doc.line(margin, dividerY, pageWidth - margin, dividerY);
 
         // 4. BILL TO Box
-        const boxY = 42;
+        const boxY = dividerY + 5;
         const boxWidth = pageWidth - (margin * 2);
         const boxHeight = 28;
 
@@ -7227,7 +7456,36 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
         doc.setFontSize(12);
         doc.text(`LKR ${grandTotal.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}`, totalCardX + totalCardWidth - 6, finalY + 9, { align: 'right' });
 
-        // 7. Footer
+        // 7. Warranty Box (if warranty info provided)
+        let afterTotalY = finalY + totalCardHeight + 6;
+        const hasWarrantyPdf = warrantyPeriod || warrantyType !== 'No Warranty' || warrantyTerms;
+        if (hasWarrantyPdf) {
+            doc.setFillColor(239, 246, 255); // light blue
+            doc.setDrawColor(147, 197, 253);
+            doc.setLineWidth(0.3);
+            const wBoxHeight = warrantyTerms ? 22 : 14;
+            doc.roundedRect(margin, afterTotalY, pageWidth - margin * 2, wBoxHeight, 2, 2, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(37, 99, 235);
+            doc.text('WARRANTY INFORMATION', margin + 5, afterTotalY + 5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(15, 23, 42);
+            const warrantyLine1 = `Period: ${warrantyPeriod || '—'}   |   Type: ${warrantyType}`;
+            doc.text(warrantyLine1, margin + 5, afterTotalY + 10.5);
+            if (warrantyTerms) {
+                doc.setFontSize(7.5);
+                doc.setTextColor(71, 85, 105);
+                const termsLines = doc.splitTextToSize(`Terms: ${warrantyTerms}`, pageWidth - margin * 2 - 10);
+                doc.text(termsLines, margin + 5, afterTotalY + 16);
+            }
+            afterTotalY += wBoxHeight + 6;
+        }
+
+        // 8. Footer
         const footerY = pageHeight - 22;
         doc.setDrawColor(226, 232, 240);
         doc.setLineWidth(0.3);
@@ -7672,7 +7930,7 @@ window.renderBillsTable = () => {
     if (emptyState) emptyState.classList.add('hidden');
     if (tbody.parentElement) tbody.parentElement.classList.remove('hidden');
 
-    filtered.forEach(bill => {
+    const rows = filtered.map(bill => {
         const billItems = getBillItemsForDisplay(bill);
         const linkedCount = billItems.length;
         const totalPcs = billItems.reduce((acc, it) => acc + (it.qty || 0), 0);
@@ -7682,33 +7940,35 @@ window.renderBillsTable = () => {
         }
 
         const photoCount = (bill.photos || []).length;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${formatDateDisplay(bill.date)}</td>
-            <td><strong>${bill.billNumber || '—'}</strong></td>
-            <td>${bill.shop || '—'}</td>
-            <td style="text-align: right; font-weight: 600; color: var(--accent-blue);">${formatCurrency(bill.totalAmount || 0)}</td>
-            <td style="text-align: center;">${itemsBadge}</td>
-            <td style="text-align: center;">
-                ${photoCount > 0
-                    ? `<div class="table-photo-thumb-wrap" onclick="openPhotoLightbox('${bill.id}', 0, 'Bill: ${(bill.billNumber || bill.shop || '').replace(/'/g, "\\'")}')" title="Click to view full photo">
-                        <img src="${bill.photos[0]}" class="table-photo-thumb" alt="Bill photo">
-                        ${photoCount > 1 ? `<span class="table-photo-count">+${photoCount}</span>` : ''}
-                       </div>`
-                    : '<span style="color:var(--text-muted);font-size:0.8rem;">—</span>'}
-            </td>
-            <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${bill.notes || ''}">${bill.notes || '—'}</td>
-            <td style="display:flex; gap:6px;">
-                <button class="btn btn-icon" style="color:var(--accent-blue);" onclick="openBillViewModal('${bill.id}')" title="View Details">
-                    <i class="fa-solid fa-eye"></i>
-                </button>
-                <button class="btn btn-icon btn-delete" onclick="confirmDeleteBill('${bill.id}', '${(bill.billNumber||'').replace(/'/g,"\\'")}', '${(bill.shop||'').replace(/'/g,"\\'")}');" title="Delete">
-                    <i class="fa-solid fa-trash"></i>
-                </button>
-            </td>
+        return `
+            <tr>
+                <td>${formatDateDisplay(bill.date)}</td>
+                <td><strong>${escapeHtml(bill.billNumber || '—')}</strong></td>
+                <td>${escapeHtml(bill.shop || '—')}</td>
+                <td style="text-align: right; font-weight: 600; color: var(--accent-blue);">${formatCurrency(bill.totalAmount || 0)}</td>
+                <td style="text-align: center;">${itemsBadge}</td>
+                <td style="text-align: center;">
+                    ${photoCount > 0
+                        ? `<div class="table-photo-thumb-wrap" onclick="openPhotoLightbox('${bill.id}', 0, 'Bill: ${(bill.billNumber || bill.shop || '').replace(/'/g, "\\'")}')" title="Click to view full photo">
+                            <img src="${bill.photos[0]}" class="table-photo-thumb" loading="lazy" decoding="async" alt="Bill photo">
+                            ${photoCount > 1 ? `<span class="table-photo-count">+${photoCount}</span>` : ''}
+                           </div>`
+                        : '<span style="color:var(--text-muted);font-size:0.8rem;">—</span>'}
+                </td>
+                <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(bill.notes || '')}">${escapeHtml(bill.notes || '—')}</td>
+                <td style="display:flex; gap:6px;">
+                    <button class="btn btn-icon" style="color:var(--accent-blue);" onclick="openBillViewModal('${bill.id}')" title="View Details">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                    <button class="btn btn-icon btn-delete" onclick="confirmDeleteBill('${bill.id}', '${(bill.billNumber||'').replace(/'/g,"\\'")}', '${(bill.shop||'').replace(/'/g,"\\'")}');" title="Delete">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
         `;
-        tbody.appendChild(tr);
     });
+
+    tbody.innerHTML = rows.join('');
 };
 
 // ── Bills Stats ────────────────────────────────────────────
@@ -7834,7 +8094,7 @@ window.openBillViewModal = (billId) => {
         imagesWrap.style.display = 'block';
         imagesGrid.innerHTML = bill.photos.map((src, i) => `
             <div style="position:relative; cursor:pointer;" onclick="openPhotoLightbox('${bill.id}', ${i}, 'Bill: ${(bill.billNumber || bill.shop || '').replace(/'/g, "\\'")}')" title="Click to view full image in lightbox">
-                <img src="${src}" alt="Bill image ${i+1}"
+                <img src="${src}" alt="Bill image ${i+1}" loading="lazy" decoding="async"
                      style="width:120px; height:90px; object-fit:cover; border-radius:8px; border:1px solid var(--panel-border); transition: transform 0.2s;"
                      onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                 <span style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.7); color:#fff; font-size:10px; padding:1px 5px; border-radius:4px;">
@@ -9200,15 +9460,23 @@ window.updateSalesKPIs = () => {
     setPayCard('other', 'other');
 };
 
+let salesSearchDebounceTimer = null;
+window.debouncedRenderSalesTable = () => {
+    clearTimeout(salesSearchDebounceTimer);
+    salesSearchDebounceTimer = setTimeout(() => {
+        renderSalesTable();
+    }, 150);
+};
+
 window.renderSalesTable = () => {
     const tbody = document.getElementById('sales-tbody');
     const emptyState = document.getElementById('sales-empty-state');
     if (!tbody) return;
 
-    tbody.innerHTML = '';
     const orders = getFilteredSalesOrders();
 
     if (orders.length === 0) {
+        tbody.innerHTML = '';
         if (emptyState) emptyState.classList.remove('hidden');
         if (tbody.parentElement) tbody.parentElement.classList.add('hidden');
         return;
@@ -9217,9 +9485,7 @@ window.renderSalesTable = () => {
     if (emptyState) emptyState.classList.add('hidden');
     if (tbody.parentElement) tbody.parentElement.classList.remove('hidden');
 
-    orders.forEach(order => {
-        const tr = document.createElement('tr');
-
+    const rows = orders.map(order => {
         let customerDisplay = '-';
         const phone = order.customerPhone || '';
         const whatsapp = order.customerWhatsApp || '';
@@ -9285,42 +9551,45 @@ window.renderSalesTable = () => {
             trackingHTML = `<div style="font-size:0.75rem; color:var(--accent-orange); margin-top:2px; font-weight:600;"><i class="fa-solid fa-barcode"></i> ${escapeHtml(order.trackingNo)}</div>`;
         }
 
-        tr.innerHTML = `
-            <td>
-                <div style="font-weight:700; color:var(--text-main);">${formatDateDisplay(order.date)}</div>
-                <div style="font-size:0.75rem; color:var(--accent-blue); font-weight:600; font-family:monospace;">${escapeHtml(order.orderId)}</div>
-            </td>
-            <td>${customerDisplay}</td>
-            <td>${itemsHTML}</td>
-            <td style="text-align: right; font-weight:800; font-size:1.05rem; color:var(--accent-green);">${formatCurrency(order.totalRevenue)}</td>
-            <td>${getSaleChannelBadge(order.channel)}</td>
-            <td>
-                <div>${paymentBadge}</div>
-                <div style="display:flex; flex-direction:column; align-items:flex-start; gap:2px;">
-                    ${statusBadge}
-                    ${markPaidBtn}
-                </div>
-            </td>
-            <td>
-                <div>${deliveryBadge}</div>
-                ${trackingHTML}
-            </td>
-            <td style="text-align: center;">
-                <div style="display:inline-flex; gap:6px; align-items:center;">
-                    <button class="btn btn-icon" onclick="openPaymentStatusModal('${order.groupKey}')" title="Update Payment Status / Settlement Note" style="background:rgba(59,130,246,0.15); color:#3b82f6;">
-                        <i class="fa-solid fa-wallet"></i>
-                    </button>
-                    <button class="btn btn-icon" onclick="openSaleReceiptModal('${order.groupKey}')" title="Print Sale Receipt / Invoice" style="background:rgba(16,185,129,0.15); color:#10b981;">
-                        <i class="fa-solid fa-print"></i>
-                    </button>
-                    <button class="btn btn-icon btn-delete" onclick="deleteSaleOrder('${order.groupKey}')" title="Cancel Sale & Restore Stock">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
-            </td>
+        return `
+            <tr>
+                <td>
+                    <div style="font-weight:700; color:var(--text-main);">${formatDateDisplay(order.date)}</div>
+                    <div style="font-size:0.75rem; color:var(--accent-blue); font-weight:600; font-family:monospace;">${escapeHtml(order.orderId)}</div>
+                </td>
+                <td>${customerDisplay}</td>
+                <td>${itemsHTML}</td>
+                <td style="text-align: right; font-weight:800; font-size:1.05rem; color:var(--accent-green);">${formatCurrency(order.totalRevenue)}</td>
+                <td>${getSaleChannelBadge(order.channel)}</td>
+                <td>
+                    <div>${paymentBadge}</div>
+                    <div style="display:flex; flex-direction:column; align-items:flex-start; gap:2px;">
+                        ${statusBadge}
+                        ${markPaidBtn}
+                    </div>
+                </td>
+                <td>
+                    <div>${deliveryBadge}</div>
+                    ${trackingHTML}
+                </td>
+                <td style="text-align: center;">
+                    <div style="display:inline-flex; gap:6px; align-items:center;">
+                        <button class="btn btn-icon" onclick="openPaymentStatusModal('${order.groupKey}')" title="Update Payment Status / Settlement Note" style="background:rgba(59,130,246,0.15); color:#3b82f6;">
+                            <i class="fa-solid fa-wallet"></i>
+                        </button>
+                        <button class="btn btn-icon" onclick="openSaleReceiptModal('${order.groupKey}')" title="Print Sale Receipt / Invoice" style="background:rgba(16,185,129,0.15); color:#10b981;">
+                            <i class="fa-solid fa-print"></i>
+                        </button>
+                        <button class="btn btn-icon btn-delete" onclick="deleteSaleOrder('${order.groupKey}')" title="Cancel Sale & Restore Stock">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
         `;
-        tbody.appendChild(tr);
     });
+
+    tbody.innerHTML = rows.join('');
 };
 
 window.clearSalesFilters = () => {
