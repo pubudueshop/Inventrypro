@@ -7,6 +7,65 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="styles.css">
+    <script>
+        (function() {
+            window.getPreferredTheme = function() {
+                try {
+                    var stored = localStorage.getItem('inventory_pro_theme');
+                    if (stored === 'light' || stored === 'dark') return stored;
+                } catch(e) {}
+                return 'dark';
+            };
+
+            window.updateThemeUI = function(theme) {
+                var isLight = theme === 'light';
+                var mainIcon = document.getElementById('theme-toggle-icon');
+                var mainText = document.getElementById('theme-toggle-text');
+                var authIcon = document.getElementById('auth-theme-icon');
+                var authText = document.getElementById('auth-theme-text');
+
+                if (mainIcon) mainIcon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+                if (mainText) mainText.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+                if (authIcon) authIcon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+                if (authText) authText.textContent = isLight ? 'Dark Mode' : 'Light Mode';
+
+                var mainBtn = document.getElementById('theme-toggle-btn');
+                if (mainBtn) {
+                    mainBtn.title = isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme';
+                    mainBtn.setAttribute('aria-label', isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme');
+                }
+                var authBtn = document.getElementById('auth-theme-btn');
+                if (authBtn) {
+                    authBtn.title = isLight ? 'Switch to Dark Theme' : 'Switch to Light Theme';
+                }
+            };
+
+            window.setTheme = function(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                try {
+                    localStorage.setItem('inventory_pro_theme', theme);
+                } catch(e) {}
+                window.updateThemeUI(theme);
+            };
+
+            window.toggleTheme = function() {
+                var current = document.documentElement.getAttribute('data-theme') || window.getPreferredTheme();
+                var next = current === 'light' ? 'dark' : 'light';
+                window.setTheme(next);
+            };
+
+            var initialTheme = window.getPreferredTheme();
+            document.documentElement.setAttribute('data-theme', initialTheme);
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    window.updateThemeUI(document.documentElement.getAttribute('data-theme') || initialTheme);
+                });
+            } else {
+                window.updateThemeUI(initialTheme);
+            }
+        })();
+    </script>
     <style>
         /* Additional Costs Modal Specific Styles */
         .cost-type-badge {
@@ -29,7 +88,7 @@
             gap: 10px;
             margin-top: 16px;
             padding: 14px;
-            background: rgba(0,0,0,0.2);
+            background: var(--subcard-bg);
             border-radius: 10px;
             border: 1px solid var(--panel-border);
         }
@@ -212,8 +271,8 @@
         .inv-item-dropdown .dd-search-bar input {
             width: 100%;
             box-sizing: border-box;
-            background: rgba(255,255,255,0.07);
-            border: 1px solid var(--panel-border, rgba(255,255,255,0.15));
+            background: var(--input-bg, rgba(255,255,255,0.07));
+            border: 1px solid var(--input-border, rgba(255,255,255,0.15));
             border-radius: 6px;
             color: var(--text-main, #e2e8f0);
             padding: 6px 10px;
@@ -269,7 +328,7 @@
             grid-template-columns: minmax(130px, 1.8fr) 75px 105px 95px 34px;
             gap: 8px;
             align-items: center;
-            background: rgba(0,0,0,0.25);
+            background: var(--subcard-bg);
             padding: 8px 10px;
             border-radius: 8px;
             border: 1px solid var(--panel-border);
@@ -294,7 +353,11 @@
 
     <!-- 🔐 Secure Firebase Authentication Overlay -->
     <div id="auth-overlay">
-        <div class="auth-card">
+        <div class="auth-card" style="position: relative;">
+            <button type="button" class="theme-toggle-auth-btn" id="auth-theme-btn" onclick="toggleTheme()" title="Switch Theme (Light / Dark)" aria-label="Toggle Theme" style="position: absolute; top: 18px; right: 18px;">
+                <i class="fa-solid fa-sun" id="auth-theme-icon"></i>
+                <span id="auth-theme-text">Light Mode</span>
+            </button>
             <div class="auth-brand">
                 <div class="auth-icon-circle">
                     <i class="fa-solid fa-shield-halved"></i>
@@ -415,7 +478,7 @@
                 </div>
 
                 <!-- Notes -->
-                <div id="bvm-notes-wrap" style="display: none; margin-bottom: 16px; padding: 10px 14px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 3px solid var(--accent-blue);">
+                <div id="bvm-notes-wrap" style="display: none; margin-bottom: 16px; padding: 10px 14px; background: var(--subcard-bg); border-radius: 8px; border-left: 3px solid var(--accent-blue);">
                     <span style="font-size: 0.78rem; color: var(--text-muted);">Notes: </span>
                     <span id="bvm-notes" style="font-size: 0.88rem; color: var(--text-main);"></span>
                 </div>
@@ -613,7 +676,7 @@
                         <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
                             <i class="fa-solid fa-image"></i> Uploaded Slip
                         </h4>
-                        <div style="background: rgba(0,0,0,0.4); border-radius: 8px; padding: 6px; text-align: center; max-height: 420px; overflow: auto; border: 1px solid var(--panel-border);">
+                        <div style="background: var(--subcard-bg); border-radius: 8px; padding: 6px; text-align: center; max-height: 420px; overflow: auto; border: 1px solid var(--panel-border);">
                             <img id="inspector-slip-img" src="" alt="Slip Preview" style="max-width: 100%; border-radius: 6px; display: inline-block;">
                         </div>
                     </div>
@@ -621,7 +684,7 @@
                         <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
                             <i class="fa-solid fa-file-lines"></i> Extracted Raw OCR Text
                         </h4>
-                        <textarea id="inspector-raw-ocr-text" readonly style="width: 100%; height: 380px; background: rgba(0,0,0,0.5); border: 1px solid var(--panel-border); border-radius: 8px; color: #e2e8f0; font-family: monospace; font-size: 0.78rem; padding: 10px; resize: none;"></textarea>
+                        <textarea id="inspector-raw-ocr-text" readonly style="width: 100%; height: 380px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 8px; color: var(--text-main); font-family: monospace; font-size: 0.78rem; padding: 10px; resize: none;"></textarea>
                     </div>
                 </div>
                 <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px;">
@@ -643,7 +706,7 @@
                 </div>
 
                 <!-- Order & Courier Info Banner -->
-                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 12px; margin-bottom: 14px; border: 1px solid var(--panel-border); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+                <div style="background: var(--subcard-bg); border-radius: 10px; padding: 12px; margin-bottom: 14px; border: 1px solid var(--panel-border); display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
                     <div>
                         <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Order ID</span>
                         <div id="oslm-order-id" style="font-weight: 700; color: var(--accent-blue); font-family: monospace; font-size: 0.85rem;">-</div>
@@ -654,16 +717,16 @@
                     </div>
                     <div>
                         <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Customer</span>
-                        <div id="oslm-customer" style="font-weight: 600; color: #f8fafc; font-size: 0.85rem;">-</div>
+                        <div id="oslm-customer" style="font-weight: 600; color: var(--text-main); font-size: 0.85rem;">-</div>
                     </div>
                     <div>
                         <span style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase;">Phone</span>
-                        <div id="oslm-phone" style="font-weight: 600; color: #f8fafc; font-size: 0.85rem;">-</div>
+                        <div id="oslm-phone" style="font-weight: 600; color: var(--text-main); font-size: 0.85rem;">-</div>
                     </div>
                 </div>
 
                 <!-- Shipping Label Image Container -->
-                <div id="oslm-label-wrapper" style="background: rgba(0,0,0,0.5); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--panel-border); min-height: 250px; display: flex; align-items: center; justify-content: center; overflow: auto; position: relative;">
+                <div id="oslm-label-wrapper" style="background: var(--subcard-bg); border-radius: 10px; padding: 12px; text-align: center; border: 1px solid var(--panel-border); min-height: 250px; display: flex; align-items: center; justify-content: center; overflow: auto; position: relative;">
                     <img id="oslm-label-img" src="" alt="Shipping Label" style="max-width: 100%; max-height: 480px; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); cursor: zoom-in; transition: transform 0.2s ease;" onclick="toggleShippingLabelZoom(this)">
                     <div id="oslm-no-label-msg" style="display: none; text-align: center; padding: 30px; color: var(--text-muted);">
                         <i class="fa-solid fa-file-circle-xmark" style="font-size: 2.5rem; opacity: 0.4; margin-bottom: 10px; display: block;"></i>
@@ -715,7 +778,7 @@
                     </div>
                 </div>
 
-                <div id="srm-receipt-content" style="background: rgba(0,0,0,0.25); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px;">
+                <div id="srm-receipt-content" style="background: var(--subcard-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px;">
                     <!-- Dynamically populated -->
                 </div>
 
@@ -741,7 +804,7 @@
                 <form id="payment-status-form" onsubmit="handleSavePaymentStatus(event)">
                     <input type="hidden" id="psm-group-key">
 
-                    <div style="background: rgba(0,0,0,0.2); border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;">
+                    <div style="background: var(--subcard-bg); border: 1px solid var(--panel-border); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <span style="color: var(--text-muted); font-size: 0.8rem;">Order ID:</span>
                             <strong id="psm-order-id" style="font-family: monospace; color: var(--accent-blue); font-size: 0.95rem;"></strong>
@@ -1110,23 +1173,23 @@
                 
                 <!-- Quick Overview Stat Grid -->
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 20px;">
-                    <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Total Bought</span>
                         <strong id="sd-total-qty" style="font-size: 1.15rem; color: var(--accent-blue);">0</strong>
                     </div>
-                    <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Total Sold</span>
                         <strong id="sd-total-sold-qty" style="font-size: 1.15rem; color: var(--accent-green);">0</strong>
                     </div>
-                    <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">In Stock</span>
                         <strong id="sd-stock-left-qty" style="font-size: 1.15rem; color: var(--accent-orange);">0</strong>
                     </div>
-                    <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Total Spent</span>
                         <strong id="sd-total-spent" style="font-size: 1.05rem; color: #ef4444;">Rs 0.00</strong>
                     </div>
-                    <div style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid var(--panel-border); text-align: center;">
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Total Revenue</span>
                         <strong id="sd-total-revenue" style="font-size: 1.05rem; color: var(--accent-green);">Rs 0.00</strong>
                     </div>
@@ -1136,7 +1199,7 @@
                 <div style="text-align: left; margin-bottom: 10px;">
                     <p class="modal-section-title" style="margin-bottom:0;"><i class="fa-solid fa-shop"></i> Summary by Buy Shop</p>
                 </div>
-                <div style="overflow-x: auto; margin-bottom: 24px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--panel-border);">
+                <div style="overflow-x: auto; margin-bottom: 24px; background: var(--subcard-bg); border-radius: 10px; border: 1px solid var(--panel-border);">
                     <table class="shop-details-table">
                         <thead>
                             <tr>
@@ -1156,10 +1219,10 @@
                 <div style="text-align: left; margin-bottom: 10px;">
                     <p class="modal-section-title" style="margin-bottom:0;"><i class="fa-solid fa-boxes-stacked"></i> Full Purchase Batch History</p>
                 </div>
-                <div style="max-height: 200px; overflow-y: auto; overflow-x: auto; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--panel-border); margin-bottom: 20px;">
+                <div style="max-height: 200px; overflow-y: auto; overflow-x: auto; background: var(--subcard-bg); border-radius: 10px; border: 1px solid var(--panel-border); margin-bottom: 20px;">
                     <table class="shop-details-table">
                         <thead>
-                            <tr style="position: sticky; top: 0; background: #1e293b; z-index: 2;">
+                            <tr style="position: sticky; top: 0; background: var(--table-header-bg); z-index: 2;">
                                 <th>Date</th>
                                 <th>Buy Shop</th>
                                 <th>Qty</th>
@@ -1177,10 +1240,10 @@
                 <div style="text-align: left; margin-bottom: 10px;">
                     <p class="modal-section-title" style="margin-bottom:0;"><i class="fa-solid fa-cash-register"></i> Full Sales History</p>
                 </div>
-                <div style="max-height: 240px; overflow-y: auto; overflow-x: auto; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--panel-border);">
+                <div style="max-height: 240px; overflow-y: auto; overflow-x: auto; background: var(--subcard-bg); border-radius: 10px; border: 1px solid var(--panel-border);">
                     <table class="shop-details-table">
                         <thead>
-                            <tr style="position: sticky; top: 0; background: #1e293b; z-index: 2;">
+                            <tr style="position: sticky; top: 0; background: var(--table-header-bg); z-index: 2;">
                                 <th>Date</th>
                                 <th>Customer</th>
                                 <th>Qty Sold</th>
@@ -1424,6 +1487,11 @@
                 </button>
                 <button id="export-pdf-btn" class="btn btn-secondary">
                     <i class="fa-solid fa-file-pdf"></i> Export PDF
+                </button>
+                <!-- 🌙☀️ Theme Toggle Button -->
+                <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch to Light Theme" aria-label="Toggle Theme">
+                    <i class="fa-solid fa-sun" id="theme-toggle-icon"></i>
+                    <span id="theme-toggle-text">Light Mode</span>
                 </button>
                 <div id="user-profile-widget" class="user-profile-widget" style="display: none;">
                     <div class="user-avatar-circle" id="user-avatar-initial">U</div>
@@ -2309,7 +2377,7 @@
                         <h2 style="color: var(--accent-green); margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.25rem;">
                             <i class="fa-solid fa-cash-register"></i> New Sale Checkout (Add Single or Multiple Items)
                         </h2>
-                        <span style="font-size: 0.82rem; color: var(--text-muted); background: rgba(0,0,0,0.3); padding: 4px 10px; border-radius: 8px;">
+                        <span style="font-size: 0.82rem; color: var(--text-muted); background: var(--subcard-bg); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--panel-border);">
                             <i class="fa-solid fa-circle-info" style="color: var(--accent-blue);"></i> Add items to the cart, choose payment method, and complete order
                         </span>
                     </div>
@@ -2320,7 +2388,7 @@
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <div class="courier-header-icon"><i class="fa-solid fa-truck-fast"></i></div>
                                 <div>
-                                    <h3 style="margin: 0; font-size: 1.02rem; color: #f8fafc; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                                    <h3 style="margin: 0; font-size: 1.02rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
                                         Auto-Fill Sale from Courier Slip
                                         <span class="courier-badge-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> AI OCR</span>
                                     </h3>
@@ -2375,7 +2443,7 @@
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <i class="fa-solid fa-spinner fa-spin" style="color: var(--accent-blue); font-size: 1.1rem;"></i>
-                                    <span id="pos-slip-progress-status" style="font-size: 0.86rem; font-weight: 600; color: #f8fafc;">Scanning courier slip...</span>
+                                    <span id="pos-slip-progress-status" style="font-size: 0.86rem; font-weight: 600; color: var(--text-main);">Scanning courier slip...</span>
                                 </div>
                                 <span id="pos-slip-progress-pct" style="font-size: 0.82rem; font-weight: 700; color: var(--accent-blue);">0%</span>
                             </div>
@@ -2528,8 +2596,8 @@
 
 
                             <!-- Cart Items List Table -->
-                            <div style="margin-top: 16px; background: rgba(0,0,0,0.2); border-radius: 12px; border: 1px solid var(--panel-border); overflow: hidden;">
-                                <div style="padding: 10px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--panel-border); display: flex; justify-content: space-between; align-items: center;">
+                            <div style="margin-top: 16px; background: var(--subcard-bg); border-radius: 12px; border: 1px solid var(--panel-border); overflow: hidden;">
+                                <div style="padding: 10px 14px; background: var(--panel-bg); border-bottom: 1px solid var(--panel-border); display: flex; justify-content: space-between; align-items: center;">
                                     <span style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">
                                         <i class="fa-solid fa-cart-shopping" style="color: var(--accent-green);"></i> Current Sale Cart
                                     </span>
@@ -2701,15 +2769,15 @@
                         </div>
 
                         <!-- Filter Controls Bar -->
-                        <div style="display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; background: rgba(0,0,0,0.2); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--panel-border);">
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; background: var(--subcard-bg); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--panel-border);">
                             <!-- Search -->
                             <div style="flex: 1; min-width: 200px;">
-                                <input type="text" id="sales-filter-search" placeholder="🔍 Search by Order #, Item, Customer, Tracking..." oninput="debouncedRenderSalesTable()" style="width: 100%; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main);">
+                                <input type="text" id="sales-filter-search" placeholder="🔍 Search by Order #, Item, Customer, Tracking..." oninput="debouncedRenderSalesTable()" style="width: 100%; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main);">
                             </div>
 
                             <!-- Payment Method Filter -->
                             <div>
-                                <select id="sales-filter-payment" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
+                                <select id="sales-filter-payment" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Payment Methods</option>
                                     <option value="Cash">💵 Cash</option>
                                     <option value="Bank Transfer">🏦 Bank Transfer</option>
@@ -8411,7 +8479,7 @@ window.openBillViewModal = (billId) => {
 
         if (itemsTfoot) {
             itemsTfoot.innerHTML = `
-                <tr style="border-top: 2px solid var(--panel-border); font-weight: 700; background: rgba(0,0,0,0.25);">
+                <tr style="border-top: 2px solid var(--panel-border); font-weight: 700; background: var(--subcard-bg);">
                     <td colspan="2">Total Items (${billItems.length})</td>
                     <td style="text-align:center; color:var(--accent-blue);">${totalBillQty} pcs</td>
                     <td></td>
@@ -10245,14 +10313,14 @@ window.openSaleReceiptModal = (groupKeyOrOrderId) => {
             </div>
         </div>
 
-        ${order.note ? `<div style="padding:8px 12px; background:rgba(0,0,0,0.2); border-radius:6px; font-size:0.82rem; margin-bottom:14px;"><i class="fa-solid fa-note-sticky" style="color:var(--accent-orange);"></i> <strong>Note:</strong> ${escapeHtml(order.note)}</div>` : ''}
+        ${order.note ? `<div style="padding:8px 12px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:6px; font-size:0.82rem; margin-bottom:14px;"><i class="fa-solid fa-note-sticky" style="color:var(--accent-orange);"></i> <strong>Note:</strong> ${escapeHtml(order.note)}</div>` : ''}
 
         ${order.shippingLabelUrl ? `
             <div style="margin-bottom:14px; padding:10px 14px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
                 <div style="display:flex; align-items:center; gap:10px;">
                     <i class="fa-solid fa-file-invoice" style="color:#f59e0b; font-size:1.3rem;"></i>
                     <div>
-                        <div style="font-weight:700; font-size:0.88rem; color:#f8fafc;">Shipping Label Attached</div>
+                        <div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">Shipping Label Attached</div>
                         <div style="font-size:0.75rem; color:var(--text-muted);">Waybill slip is securely saved with this order</div>
                     </div>
                 </div>
