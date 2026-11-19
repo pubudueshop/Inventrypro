@@ -117,8 +117,27 @@ window.deleteItem = async (id) => {
     }
 };
 
+function getItemSellingPricing(item) {
+    if (!item) return { maxBuyPrice: 0, sellingPrice: 0 };
+    const buyPrices = [];
+    if (item.batches && Array.isArray(item.batches) && item.batches.length > 0) {
+        item.batches.forEach(b => {
+            const p = parseFloat(b.buyPrice);
+            if (!isNaN(p) && p > 0) buyPrices.push(p);
+        });
+    }
+    const directBuy = parseFloat(item.buyPrice);
+    if (!isNaN(directBuy) && directBuy > 0) buyPrices.push(directBuy);
+    const maxBuyPrice = buyPrices.length > 0 ? Math.max(...buyPrices) : 0;
+    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice * 1.40) * 100) / 100 : 0;
+    return { maxBuyPrice, sellingPrice };
+}
+
 window.sellItem = async (id) => {
-    const sellPriceStr = prompt("Enter the final sell price (Rs):");
+    const item = inventoryData.find(i => i.id === id);
+    const pricing = getItemSellingPricing(item);
+    const defaultPrice = pricing.sellingPrice > 0 ? pricing.sellingPrice.toFixed(2) : '';
+    const sellPriceStr = prompt("Enter the final sell price (Rs):", defaultPrice);
     if (!sellPriceStr) return; 
     
     const sellPrice = parseFloat(sellPriceStr);
@@ -182,6 +201,8 @@ function renderTable() {
     inventoryTbody.parentElement.classList.remove('hidden');
 
     filteredData.forEach(item => {
+        const pricing = getItemSellingPricing(item);
+        const sellTag = pricing.sellingPrice > 0 ? `<div style="margin-top:2px;"><span style="color:#10b981;font-weight:700;font-size:0.75rem;"><i class="fa-solid fa-tag"></i> Sell: ${formatCurrency(pricing.sellingPrice)}</span></div>` : '';
         let statusBadge = '';
         let sellPriceText = '-';
         let profitText = '-';
@@ -212,7 +233,7 @@ function renderTable() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${formatDateDisplay(item.date)}</td>
-            <td><strong>${item.name}</strong></td>
+            <td><strong>${item.name}</strong>${sellTag}</td>
             <td>${item.shop}</td>
             <td>${formatCurrency(item.buyPrice)}</td>
             <td>${statusBadge}</td>

@@ -1193,6 +1193,10 @@
                         <span style="font-size: 0.72rem; color: var(--text-muted); display: block;">Total Revenue</span>
                         <strong id="sd-total-revenue" style="font-size: 1.05rem; color: var(--accent-green);">Rs 0.00</strong>
                     </div>
+                    <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.3); text-align: center;">
+                        <span style="font-size: 0.72rem; color: var(--accent-green); display: block; font-weight: 600;"><i class="fa-solid fa-tag"></i> Selling Price (+40%)</span>
+                        <strong id="sd-selling-price" style="font-size: 1.05rem; color: var(--accent-green);">Rs 0.00</strong>
+                    </div>
                 </div>
 
                 <!-- 1. Shop Breakdown Summary -->
@@ -1687,6 +1691,7 @@
                                         <th>Item</th>
                                         <th>Buy Qty</th>
                                         <th>Buy Price (1 Pcs)</th>
+                                        <th style="color: var(--accent-green); white-space: nowrap;">Selling Price (1 Pcs)<br><small style="font-size: 0.72rem; font-weight: normal; opacity: 0.85;">(+40%)</small></th>
                                         <th>Total Buy</th>
                                         <th>Sell Qty</th>
                                         <th>Total Sell</th>
@@ -3737,6 +3742,31 @@ function getBatches(item) {
     }];
 }
 
+// Helper: calculate selling price based on highest purchase price across all shops/batches + 40% markup
+function getItemSellingPricing(item) {
+    if (!item) return { maxBuyPrice: 0, sellingPrice: 0, batchCount: 0 };
+    const batches = getBatches(item);
+    const buyPrices = [];
+    if (batches && batches.length > 0) {
+        batches.forEach(b => {
+            const p = parseFloat(b.buyPrice);
+            if (!isNaN(p) && p > 0) buyPrices.push(p);
+        });
+    }
+    const directBuy = parseFloat(item.buyPrice);
+    if (!isNaN(directBuy) && directBuy > 0) {
+        buyPrices.push(directBuy);
+    }
+    const maxBuyPrice = buyPrices.length > 0 ? Math.max(...buyPrices) : 0;
+    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice * 1.40) * 100) / 100 : 0;
+    return {
+        maxBuyPrice,
+        sellingPrice,
+        batchCount: batches ? batches.length : 1
+    };
+}
+window.getItemSellingPricing = getItemSellingPricing;
+
 // Helper: get sales for an item (with fallback for legacy items)
 function getSales(item) {
     if (item && Array.isArray(item.sales) && item.sales.length > 0) {
@@ -4025,7 +4055,11 @@ window.openSellModal = (id, name, availableQty, currentSellQty, currentRevenue, 
     
     document.getElementById('sell-input-qty').max = availableQty;
     document.getElementById('sell-input-qty').value = availableQty;
-    document.getElementById('sell-input-price').value = "";
+    
+    const targetItem = inventoryData.find(i => i.id === id);
+    const pricing = getItemSellingPricing(targetItem || { buyPrice });
+    document.getElementById('sell-input-price').value = pricing.sellingPrice > 0 ? pricing.sellingPrice.toFixed(2) : "";
+    document.getElementById('sell-input-price').placeholder = pricing.sellingPrice > 0 ? `Suggested: Rs ${pricing.sellingPrice.toFixed(2)}` : "0.00";
     const dateInput = document.getElementById('sell-input-date');
     if (dateInput) dateInput.valueAsDate = new Date();
 
@@ -4604,6 +4638,13 @@ window.openShopDetailsModal = (id) => {
     const elRev = document.getElementById('sd-total-revenue');
     if (elRev) elRev.textContent = formatCurrency(item.totalRevenue || 0);
 
+    const pricing = getItemSellingPricing(item);
+    const elSell = document.getElementById('sd-selling-price');
+    if (elSell) {
+        elSell.textContent = formatCurrency(pricing.sellingPrice);
+        elSell.title = `Highest buy price: ${formatCurrency(pricing.maxBuyPrice)} + 40%`;
+    }
+
     // Render Shop Summary Breakdown Table
     const shopSummaryTbody = document.getElementById('sd-shop-summary-tbody');
     const shopSummaryRows = uniqueShops.map(shopName => {
@@ -4965,7 +5006,7 @@ function renderTable() {
         inventoryTbody.parentElement.classList.remove('hidden');
         inventoryTbody.innerHTML = `
             <tr>
-                <td colspan="12" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
+                <td colspan="13" style="text-align: center; padding: 40px 20px; color: var(--text-muted);">
                     <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--accent-blue); margin-bottom: 12px; display: block;"></i>
                     <div style="font-weight: 600; font-size: 1rem; color: var(--text-main);">Loading inventory items & details...</div>
                     <small style="color: var(--text-muted); font-size: 0.8rem; margin-top: 4px; display: block;">Syncing with cloud database</small>
@@ -4990,6 +5031,7 @@ function renderTable() {
     const rows = [];
     filteredData.forEach(item => {
         const batches = getBatches(item);
+        const pricing = getItemSellingPricing(item);
         let totalInvestment = 0;
         batches.forEach(b => totalInvestment += (b.buyQty * b.buyPrice));
         const avgBuyPrice = item.buyQty > 0 ? totalInvestment / item.buyQty : 0;
@@ -5104,13 +5146,31 @@ function renderTable() {
             `;
         }
 
+        const sellingPriceBadge = pricing.sellingPrice > 0 ? `
+            <div style="margin-top: 4px;">
+                <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Selling Price: ${formatCurrency(pricing.sellingPrice)} (Highest Buy: ${formatCurrency(pricing.maxBuyPrice)} + 40%)">
+                    <i class="fa-solid fa-tag"></i> Sell: ${formatCurrency(pricing.sellingPrice)}
+                </span>
+            </div>
+        ` : '';
+
+        const sellingPriceCell = `
+            <td style="white-space: nowrap;">
+                <strong style="color: var(--accent-green); font-size: 0.95rem;">${formatCurrency(pricing.sellingPrice)}</strong>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">
+                    ${pricing.batchCount > 1 ? `<span title="Calculated from highest shop purchase price (${formatCurrency(pricing.maxBuyPrice)})">Max Buy: ${formatCurrency(pricing.maxBuyPrice)}</span>` : `${formatCurrency(pricing.maxBuyPrice)}`} <span style="color: var(--accent-green); font-weight: 600;">+40%</span>
+                </div>
+            </td>
+        `;
+
         rows.push(`
             <tr>
                 <td>${formatDateDisplay(item.date)}</td>
                 <td style="text-align: center; vertical-align: middle;">${photoDisplay}</td>
-                <td><strong>${escapeHtml(item.name)}</strong> ${categoryBadge}${shopDisplay}</td>
+                <td><strong>${escapeHtml(item.name)}</strong> ${categoryBadge}${sellingPriceBadge}${shopDisplay}</td>
                 <td>${item.buyQty}</td>
                 <td>${batches.length > 1 ? '<small style="color:var(--text-muted)">Avg: </small>' : ''}${formatCurrency(avgBuyPrice)}</td>
+                ${sellingPriceCell}
                 <td>${formatCurrency(totalBuyPrice)}</td>
                 <td>${sellQtyText}</td>
                 <td>${totalSellText}</td>
@@ -5303,11 +5363,15 @@ exportPdfBtn.addEventListener('click', () => {
         
         const itemNameWithCategory = item.category ? `${item.name} (${item.category})` : item.name;
         
+        const pricing = getItemSellingPricing(item);
+        const sellPriceFormatted = pricing.sellingPrice > 0 ? formatCurrency(pricing.sellingPrice) : '-';
+        
         return [
             item.date,
             itemNameWithCategory,
             item.buyQty.toString(),
             (batches.length > 1 ? 'Avg: ' : '') + formatCurrency(avgBuyPrice),
+            sellPriceFormatted,
             formatCurrency(itemTotalBuy),
             sellQtyStr,
             totalSellStr,
@@ -5321,7 +5385,7 @@ exportPdfBtn.addEventListener('click', () => {
 
     pdfDoc.autoTable({
         startY: 35,
-        head: [['Date', 'Item Name', 'Buy Qty', '1 Pcs Buy', 'Total Buy', 'Sell Qty', 'Total Sell', 'Add. Costs', 'Net Profit']],
+        head: [['Date', 'Item Name', 'Buy Qty', '1 Pcs Buy', 'Sell Price (+40%)', 'Total Buy', 'Sell Qty', 'Total Sell', 'Add. Costs', 'Net Profit']],
         body: tableBody,
         theme: 'striped',
         headStyles: { fillColor: [41, 128, 185] },
@@ -5329,6 +5393,7 @@ exportPdfBtn.addEventListener('click', () => {
             'Totals', 
             '-', 
             totalBuyQty.toString(), 
+            '-', 
             '-', 
             formatCurrency(totalInvestment), 
             totalSellQty.toString(),
@@ -5338,7 +5403,7 @@ exportPdfBtn.addEventListener('click', () => {
         ]],
         footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
         styles: { fontSize: 9 },
-        columnStyles: { 8: { fontStyle: 'bold' } }
+        columnStyles: { 9: { fontStyle: 'bold' } }
     });
 
     pdfDoc.save("Inventory_Report.pdf");
@@ -8975,6 +9040,8 @@ function renderPosSearchDropdown(query = '') {
         const stockQty = item.availableStock;
         const stockBadgeClass = stockQty > 2 ? 'in-stock' : 'low-stock';
         const buyPrice = (item.buyPrice && item.buyPrice > 0) ? `Buy: ${formatCurrency(item.buyPrice)}` : '';
+        const pricing = getItemSellingPricing(item);
+        const sellPriceTag = pricing.sellingPrice > 0 ? `<span class="pos-item-price-tag" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3);" title="Calculated Sell (+40%): ${formatCurrency(pricing.sellingPrice)}">Sell: ${formatCurrency(pricing.sellingPrice)}</span>` : '';
 
         html += `
             <div class="pos-dropdown-item${activeClass}" data-item-id="${item.id}" tabindex="0">
@@ -8989,7 +9056,7 @@ function renderPosSearchDropdown(query = '') {
                     <span class="pos-item-stock-chip ${stockBadgeClass}">
                         <i class="fa-solid fa-boxes-stacked" style="font-size: 0.7rem; margin-right: 3px;"></i>${stockQty} pcs
                     </span>
-                    ${buyPrice ? `<span class="pos-item-price-tag">${buyPrice}</span>` : ''}
+                    ${sellPriceTag || (buyPrice ? `<span class="pos-item-price-tag">${buyPrice}</span>` : '')}
                 </div>
             </div>
         `;
@@ -9277,11 +9344,16 @@ function handlePosItemSelectChange() {
     }
 
     if (priceInput && (!priceInput.value || parseFloat(priceInput.value) <= 0)) {
-        const sales = getSales(item);
-        if (sales.length > 0 && sales[sales.length - 1].unitPrice > 0) {
-            priceInput.value = sales[sales.length - 1].unitPrice;
-        } else if (item.buyPrice > 0) {
-            priceInput.placeholder = `Buy: Rs ${item.buyPrice}`;
+        const pricing = getItemSellingPricing(item);
+        if (pricing.sellingPrice > 0) {
+            priceInput.value = pricing.sellingPrice.toFixed(2);
+        } else {
+            const sales = getSales(item);
+            if (sales.length > 0 && sales[sales.length - 1].unitPrice > 0) {
+                priceInput.value = sales[sales.length - 1].unitPrice;
+            } else if (item.buyPrice > 0) {
+                priceInput.placeholder = `Buy: Rs ${item.buyPrice}`;
+            }
         }
     }
 }
