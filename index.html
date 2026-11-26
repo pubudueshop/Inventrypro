@@ -321,6 +321,16 @@
             color: var(--text-muted, #94a3b8);
             font-size: 0.85rem;
         }
+        .inv-item-dropdown .inv-custom-item-opt {
+            background: rgba(99, 102, 241, 0.12) !important;
+            border-bottom: 1px dashed var(--panel-border, rgba(255,255,255,0.15)) !important;
+            color: #a5b4fc !important;
+            font-weight: 600;
+        }
+        .inv-item-dropdown .inv-custom-item-opt:hover {
+            background: rgba(99, 102, 241, 0.25) !important;
+            color: #ffffff !important;
+        }
 
         /* ── Bill Line Items Form ── */
         .bill-item-row {
@@ -1378,6 +1388,9 @@
                                 </button>
                                 <button type="button" class="btn btn-secondary" id="inv-add-import-item-btn" style="padding: 4px 10px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #f59e0b;">
                                     <i class="fa-solid fa-plane-arrival"></i> Add Import Item (China)
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="inv-add-custom-item-btn" style="padding: 4px 10px; font-size: 0.8rem; background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.4); color: #818cf8;">
+                                    <i class="fa-solid fa-pen-to-square"></i> Add Non-Inventory Item
                                 </button>
                             </div>
                         </div>
@@ -7386,6 +7399,7 @@ function renderInvoiceItemControls() {
                     <option value="In Stock" ${currentStatus === 'In Stock' ? 'selected' : ''}>✅ In Stock</option>
                     <option value="Need Import (China)" ${currentStatus === 'Need Import (China)' ? 'selected' : ''}>🇨🇳 Need Import (China)</option>
                     <option value="Need Import" ${currentStatus === 'Need Import' ? 'selected' : ''}>🚢 Need Import</option>
+                    <option value="Non-Inventory" ${currentStatus === 'Non-Inventory' ? 'selected' : ''}>📝 Non-Inventory</option>
                 </select>
             </div>
             <div>
@@ -7446,16 +7460,54 @@ function renderInvoiceItemControls() {
             updateInvoicePreview();
         }
 
+        function applyCustomItem(customName) {
+            const trimmed = (customName || '').trim();
+            if (!trimmed) return;
+            nameInput.value = trimmed;
+            invoiceItemsState[index].name = trimmed;
+            clearBtn.classList.add('visible');
+            if (statusSelect && (statusSelect.value === 'In Stock' || !statusSelect.value)) {
+                invoiceItemsState[index].status = 'Non-Inventory';
+                statusSelect.value = 'Non-Inventory';
+            }
+            closeDropdown();
+            updateInvoicePreview();
+        }
+
         function renderDDList(query) {
             const q = (query || '').toLowerCase().trim();
+            ddList.innerHTML = '';
+
+            // 1. Show custom item option when text is typed
+            if (q) {
+                const customOpt = document.createElement('div');
+                customOpt.className = 'inv-item-option inv-custom-item-opt';
+                customOpt.innerHTML = `
+                    <span class="opt-name"><i class="fa-solid fa-pen-to-square" style="margin-right: 6px;"></i>Use "<strong>${escapeHtml(query.trim())}</strong>"</span>
+                    <span class="opt-meta"><span class="opt-badge" style="background: rgba(99,102,241,0.25); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4);">Custom / Non-Inventory</span></span>
+                `;
+                customOpt.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    applyCustomItem(query);
+                });
+                ddList.appendChild(customOpt);
+            }
+
+            // 2. Filter existing inventory items
             const matches = inventoryData.filter(i =>
                 !q || (i.name || '').toLowerCase().includes(q)
             );
+
             if (matches.length === 0) {
-                ddList.innerHTML = '<div class="dd-empty">No items found</div>';
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'dd-empty';
+                emptyDiv.innerHTML = q 
+                    ? `<i class="fa-solid fa-circle-info" style="margin-right: 5px;"></i> Item not found in stock. Click option above or press Enter to add as non-inventory item.`
+                    : 'No inventory items available';
+                ddList.appendChild(emptyDiv);
                 return;
             }
-            ddList.innerHTML = '';
+
             matches.forEach(invItem => {
                 const opt = document.createElement('div');
                 opt.className = 'inv-item-option';
@@ -7479,36 +7531,85 @@ function renderInvoiceItemControls() {
             });
         }
 
-        function openDropdown() {
-            renderDDList(ddSearchIn.value);
+        function openDropdown(focusInner = false) {
+            ddSearchIn.value = nameInput.value || '';
+            renderDDList(nameInput.value);
             dropdown.classList.add('open');
-            setTimeout(() => ddSearchIn.focus(), 50);
+            if (focusInner) {
+                setTimeout(() => ddSearchIn.focus(), 30);
+            }
         }
 
         function closeDropdown() {
             dropdown.classList.remove('open');
-            ddSearchIn.value = '';
         }
 
-        // Open dropdown when clicking the name input
-        nameInput.addEventListener('focus', () => openDropdown());
-        nameInput.addEventListener('click', () => openDropdown());
+        // Open dropdown on focus/click without stealing focus away from nameInput
+        nameInput.addEventListener('focus', () => openDropdown(false));
+        nameInput.addEventListener('click', () => openDropdown(false));
 
-        // Typing in name input updates state (free text)
+        // Typing directly in nameInput updates state (free text) & filters dropdown live
         nameInput.addEventListener('input', (e) => {
-            invoiceItemsState[index].name = e.target.value;
-            clearBtn.classList.toggle('visible', !!e.target.value);
+            const val = e.target.value;
+            invoiceItemsState[index].name = val;
+            ddSearchIn.value = val;
+            clearBtn.classList.toggle('visible', !!val);
+            renderDDList(val);
+            if (!dropdown.classList.contains('open')) {
+                dropdown.classList.add('open');
+            }
             updateInvoicePreview();
         });
 
-        // Live filter inside dropdown
+        // Key navigation in nameInput
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                closeDropdown();
+                const nextInput = document.getElementById(`inv-item-qty-${index}`);
+                if (nextInput) nextInput.focus();
+            } else if (e.key === 'Escape') {
+                closeDropdown();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                openDropdown(true);
+            }
+        });
+
+        // Live filter inside dropdown search input & sync with nameInput
         ddSearchIn.addEventListener('input', (e) => {
-            renderDDList(e.target.value);
+            const val = e.target.value;
+            nameInput.value = val;
+            invoiceItemsState[index].name = val;
+            clearBtn.classList.toggle('visible', !!val);
+            renderDDList(val);
+            updateInvoicePreview();
+        });
+
+        ddSearchIn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = ddSearchIn.value.trim() || nameInput.value.trim();
+                if (val) {
+                    applyCustomItem(val);
+                } else {
+                    closeDropdown();
+                }
+            } else if (e.key === 'Escape') {
+                closeDropdown();
+                nameInput.focus();
+            }
         });
 
         // Close dropdown on outside click
         document.addEventListener('mousedown', function onOutside(e) {
-            if (!dropdown.contains(e.target) && e.target !== nameInput) {
+            if (!dropdown.contains(e.target) && e.target !== nameInput && e.target !== clearBtn) {
+                if (ddSearchIn.value.trim() && !invoiceItemsState[index].name) {
+                    nameInput.value = ddSearchIn.value.trim();
+                    invoiceItemsState[index].name = ddSearchIn.value.trim();
+                    clearBtn.classList.add('visible');
+                    updateInvoicePreview();
+                }
                 closeDropdown();
             }
         });
@@ -7516,6 +7617,7 @@ function renderInvoiceItemControls() {
         // Clear button
         clearBtn.addEventListener('click', () => {
             nameInput.value = '';
+            ddSearchIn.value = '';
             invoiceItemsState[index].name = '';
             clearBtn.classList.remove('visible');
             closeDropdown();
@@ -7620,13 +7722,15 @@ function updateInvoicePreview() {
         const lineTotal = item.qty * item.price;
         itemsTotalSum += lineTotal;
         const status = item.status || 'In Stock';
-        if (status !== 'In Stock') hasImportItems = true;
+        if (status.includes('Import') || status.includes('China')) hasImportItems = true;
 
         let statusHtml = '';
         if (status === 'In Stock') {
             statusHtml = `<span class="inv-status-pill inv-status-stock"><i class="fa-solid fa-circle-check"></i> In Stock</span>`;
         } else if (status === 'Need Import (China)') {
             statusHtml = `<span class="inv-status-pill inv-status-china"><i class="fa-solid fa-plane-arrival"></i> Need Import (China)</span>`;
+        } else if (status === 'Non-Inventory') {
+            statusHtml = `<span class="inv-status-pill inv-status-custom"><i class="fa-solid fa-pen-to-square"></i> Non-Inventory</span>`;
         } else {
             statusHtml = `<span class="inv-status-pill inv-status-import"><i class="fa-solid fa-box-open"></i> ${status}</span>`;
         }
@@ -7671,6 +7775,17 @@ document.getElementById('inv-add-item-btn').addEventListener('click', () => addI
 const invAddImportBtn = document.getElementById('inv-add-import-item-btn');
 if (invAddImportBtn) {
     invAddImportBtn.addEventListener('click', () => addInvoiceItemRow('', 1, 0, 'Need Import (China)'));
+}
+const invAddCustomBtn = document.getElementById('inv-add-custom-item-btn');
+if (invAddCustomBtn) {
+    invAddCustomBtn.addEventListener('click', () => {
+        addInvoiceItemRow('', 1, 0, 'Non-Inventory');
+        setTimeout(() => {
+            const lastIdx = invoiceItemsState.length - 1;
+            const lastInput = document.getElementById(`inv-item-name-${lastIdx}`);
+            if (lastInput) lastInput.focus();
+        }, 50);
+    });
 }
 
 function printInvoice() {
@@ -7743,6 +7858,11 @@ function printInvoice() {
             background: #e0f2fe !important;
             color: #0369a1 !important;
             border: 1px solid #7dd3fc !important;
+        }
+        .inv-status-custom {
+            background: #ede9fe !important;
+            color: #6d28d9 !important;
+            border: 1px solid #c4b5fd !important;
         }
 
         #preview-import-note {
@@ -7907,7 +8027,7 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
             const lineTotal = item.qty * item.price;
             itemsTotalSum += lineTotal;
             const status = item.status || 'In Stock';
-            if (status !== 'In Stock') hasImportItemsPdf = true;
+            if (status.includes('Import') || status.includes('China')) hasImportItemsPdf = true;
             return [
                 (idx + 1).toString(),
                 item.name || 'Item',
@@ -7964,6 +8084,9 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
                         data.cell.styles.fontStyle = 'bold';
                     } else if (val.includes('China') || val.includes('Import')) {
                         data.cell.styles.textColor = [180, 83, 9];
+                        data.cell.styles.fontStyle = 'bold';
+                    } else if (val === 'Non-Inventory' || val.includes('Non-Inventory')) {
+                        data.cell.styles.textColor = [109, 40, 217];
                         data.cell.styles.fontStyle = 'bold';
                     }
                 }
@@ -8371,16 +8494,51 @@ function renderBillItemRows() {
             updateBillTotalFromItems();
         }
 
+        function applyCustomBillItem(customName) {
+            const trimmed = (customName || '').trim();
+            if (!trimmed) return;
+            nameInput.value = trimmed;
+            billItemsState[index].name = trimmed;
+            billItemsState[index].itemId = '';
+            billItemsState[index].category = billItemsState[index].category || 'General';
+            clearBtn.classList.add('visible');
+            closeBillDD();
+            updateRowTotal(index);
+            updateBillTotalFromItems();
+        }
+
         function renderBillDDList(query) {
             const q = (query || '').toLowerCase().trim();
+            ddList.innerHTML = '';
+
+            // Show custom item option when text is typed
+            if (q) {
+                const customOpt = document.createElement('div');
+                customOpt.className = 'inv-item-option inv-custom-item-opt';
+                customOpt.innerHTML = `
+                    <span class="opt-name"><i class="fa-solid fa-pen-to-square" style="margin-right: 6px;"></i>Use "<strong>${escapeHtml(query.trim())}</strong>"</span>
+                    <span class="opt-badge" style="background: rgba(99,102,241,0.25); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4);">Custom Item</span>
+                `;
+                customOpt.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    applyCustomBillItem(query);
+                });
+                ddList.appendChild(customOpt);
+            }
+
             const matches = inventoryData.filter(i =>
                 !q || (i.name || '').toLowerCase().includes(q) || (i.category || '').toLowerCase().includes(q)
             );
             if (matches.length === 0) {
-                ddList.innerHTML = '<div class="dd-empty">No matching inventory items</div>';
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'dd-empty';
+                emptyDiv.innerHTML = q 
+                    ? `<i class="fa-solid fa-circle-info" style="margin-right: 5px;"></i> Not in inventory — click above or press Enter to use as custom item`
+                    : 'No matching inventory items';
+                ddList.appendChild(emptyDiv);
                 return;
             }
-            ddList.innerHTML = '';
+
             matches.forEach(invItem => {
                 const opt = document.createElement('div');
                 opt.className = 'inv-item-option';
@@ -8400,36 +8558,84 @@ function renderBillItemRows() {
             });
         }
 
-        function openBillDD() {
-            renderBillDDList(ddSearchIn.value);
+        function openBillDD(focusInner = false) {
+            ddSearchIn.value = nameInput.value || '';
+            renderBillDDList(nameInput.value);
             dropdown.classList.add('open');
-            setTimeout(() => ddSearchIn.focus(), 50);
+            if (focusInner) {
+                setTimeout(() => ddSearchIn.focus(), 30);
+            }
         }
 
         function closeBillDD() {
             dropdown.classList.remove('open');
-            ddSearchIn.value = '';
         }
 
-        nameInput.addEventListener('focus', () => openBillDD());
-        nameInput.addEventListener('click', () => openBillDD());
+        nameInput.addEventListener('focus', () => openBillDD(false));
+        nameInput.addEventListener('click', () => openBillDD(false));
+
         nameInput.addEventListener('input', (e) => {
-            billItemsState[index].name = e.target.value;
-            clearBtn.classList.toggle('visible', !!e.target.value);
+            const val = e.target.value;
+            billItemsState[index].name = val;
+            ddSearchIn.value = val;
+            clearBtn.classList.toggle('visible', !!val);
+            renderBillDDList(val);
+            if (!dropdown.classList.contains('open')) {
+                dropdown.classList.add('open');
+            }
+        });
+
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                closeBillDD();
+                const nextIn = document.getElementById(`bill-item-qty-${index}`);
+                if (nextIn) nextIn.focus();
+            } else if (e.key === 'Escape') {
+                closeBillDD();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                openBillDD(true);
+            }
         });
 
         ddSearchIn.addEventListener('input', (e) => {
-            renderBillDDList(e.target.value);
+            const val = e.target.value;
+            nameInput.value = val;
+            billItemsState[index].name = val;
+            clearBtn.classList.toggle('visible', !!val);
+            renderBillDDList(val);
+        });
+
+        ddSearchIn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = ddSearchIn.value.trim() || nameInput.value.trim();
+                if (val) {
+                    applyCustomBillItem(val);
+                } else {
+                    closeBillDD();
+                }
+            } else if (e.key === 'Escape') {
+                closeBillDD();
+                nameInput.focus();
+            }
         });
 
         document.addEventListener('mousedown', function onOutsideClick(e) {
-            if (!dropdown.contains(e.target) && e.target !== nameInput) {
+            if (!dropdown.contains(e.target) && e.target !== nameInput && e.target !== clearBtn) {
+                if (ddSearchIn.value.trim() && !billItemsState[index].name) {
+                    nameInput.value = ddSearchIn.value.trim();
+                    billItemsState[index].name = ddSearchIn.value.trim();
+                    clearBtn.classList.add('visible');
+                }
                 closeBillDD();
             }
         });
 
         clearBtn.addEventListener('click', () => {
             nameInput.value = '';
+            ddSearchIn.value = '';
             billItemsState[index].name = '';
             billItemsState[index].itemId = '';
             clearBtn.classList.remove('visible');

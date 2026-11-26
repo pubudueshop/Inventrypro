@@ -742,6 +742,12 @@ tbody tr:hover {
     border: 1px solid #7dd3fc !important;
 }
 
+.inv-status-custom {
+    background: #ede9fe !important;
+    color: #6d28d9 !important;
+    border: 1px solid #c4b5fd !important;
+}
+
 @media (max-width: 680px) {
     .inv-items-table-header {
         display: none !important;
@@ -3107,6 +3113,17 @@ tbody tr:hover {
 
 [data-theme="light"] .inv-item-option {
     color: #0f172a !important;
+}
+
+[data-theme="light"] .inv-item-dropdown .inv-custom-item-opt {
+    background: #eef2ff !important;
+    border-bottom: 1px dashed #c7d2fe !important;
+    color: #4f46e5 !important;
+}
+
+[data-theme="light"] .inv-item-dropdown .inv-custom-item-opt:hover {
+    background: #e0e7ff !important;
+    color: #3730a3 !important;
 }
 
 [data-theme="light"] .inv-item-option:hover,
