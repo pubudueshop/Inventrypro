@@ -664,9 +664,22 @@ tbody tr:hover {
     padding-right: 8px;
 }
 
+.inv-items-table-header {
+    display: grid;
+    grid-template-columns: minmax(130px, 2fr) 130px 65px 95px 85px 36px;
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+}
+
 .invoice-item-row {
     display: grid;
-    grid-template-columns: 2fr 80px 110px 100px 36px;
+    grid-template-columns: minmax(130px, 2fr) 130px 65px 95px 85px 36px;
     gap: 8px;
     align-items: center;
     background: rgba(0,0,0,0.2);
@@ -674,6 +687,72 @@ tbody tr:hover {
     border-radius: 8px;
     border: 1px solid var(--panel-border);
     margin-bottom: 8px;
+}
+
+.inv-status-select {
+    background: var(--input-bg, rgba(255,255,255,0.07));
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    color: var(--text-main);
+    padding: 6px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: var(--transition);
+}
+
+.inv-status-select:focus {
+    border-color: var(--accent-blue);
+}
+
+[data-theme="light"] .inv-status-select {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.inv-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+
+.inv-status-stock {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+    border: 1px solid #86efac !important;
+}
+
+.inv-status-china {
+    background: #fef3c7 !important;
+    color: #b45309 !important;
+    border: 1px solid #fcd34d !important;
+}
+
+.inv-status-import {
+    background: #e0f2fe !important;
+    color: #0369a1 !important;
+    border: 1px solid #7dd3fc !important;
+}
+
+@media (max-width: 680px) {
+    .inv-items-table-header {
+        display: none !important;
+    }
+    .invoice-item-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .invoice-item-row > div:first-child {
+        grid-column: 1 / -1;
+    }
 }
 
 .invoice-item-row select, 

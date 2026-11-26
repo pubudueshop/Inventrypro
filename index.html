@@ -1370,14 +1370,28 @@
                             <textarea id="inv-warranty-terms" rows="2" placeholder="e.g. Warranty covers manufacturing defects only. Physical damage is not covered. Bring original invoice for claims." style="width:100%; resize:vertical; background: var(--input-bg, rgba(255,255,255,0.07)); border: 1px solid var(--panel-border); border-radius: 8px; color: var(--text-main); padding: 8px 10px; font-family: inherit; font-size: 0.88rem;"></textarea>
                         </div>
 
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; flex-wrap: wrap; gap: 8px;">
                             <p class="modal-section-title" style="margin-bottom: 0;"><i class="fa-solid fa-list-check"></i> Selected Line Items</p>
-                            <button type="button" class="btn btn-secondary" id="inv-add-item-btn" style="padding: 4px 10px; font-size: 0.8rem;">
-                                <i class="fa-solid fa-plus"></i> Add Item Row
-                            </button>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-secondary" id="inv-add-item-btn" style="padding: 4px 10px; font-size: 0.8rem;">
+                                    <i class="fa-solid fa-plus"></i> Add In-Stock Item
+                                </button>
+                                <button type="button" class="btn btn-secondary" id="inv-add-import-item-btn" style="padding: 4px 10px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: #f59e0b;">
+                                    <i class="fa-solid fa-plane-arrival"></i> Add Import Item (China)
+                                </button>
+                            </div>
                         </div>
 
-                        <div id="inv-items-list" style="margin-top: 8px;">
+                        <div class="inv-items-table-header">
+                            <div>Item Description</div>
+                            <div>Status</div>
+                            <div style="text-align: center;">Qty</div>
+                            <div style="text-align: right;">Unit Price</div>
+                            <div style="text-align: right;">Total</div>
+                            <div></div>
+                        </div>
+
+                        <div id="inv-items-list" style="margin-top: 4px;">
                             <!-- Dynamic Item Rows -->
                         </div>
 
@@ -1423,11 +1437,12 @@
                             <table class="inv-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 35px;">#</th>
+                                        <th style="width: 30px;">#</th>
                                         <th>Item Description</th>
-                                        <th class="text-center" style="width: 60px;">Qty</th>
-                                        <th class="text-right" style="width: 110px;">Unit Price</th>
-                                        <th class="text-right" style="width: 110px;">Total</th>
+                                        <th class="text-center" style="width: 130px;">Status</th>
+                                        <th class="text-center" style="width: 50px;">Qty</th>
+                                        <th class="text-right" style="width: 100px;">Unit Price</th>
+                                        <th class="text-right" style="width: 100px;">Total</th>
                                     </tr>
                                 </thead>
                                 <tbody id="preview-items-tbody">
@@ -1435,11 +1450,15 @@
                                 </tbody>
                                 <tbody>
                                     <tr class="inv-shipping-row">
-                                        <td colspan="4" style="padding-left: 20px;">Shipping & Handling Fee</td>
+                                        <td colspan="5" style="padding-left: 20px;">Shipping & Handling Fee</td>
                                         <td class="text-right" style="font-weight: 600;" id="preview-shipping-val">LKR 500</td>
                                     </tr>
                                 </tbody>
                             </table>
+
+                            <div id="preview-import-note" style="display: none; margin-top: 8px; margin-bottom: 12px; padding: 7px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 0.78rem; color: #92400e;">
+                                <i class="fa-solid fa-plane-arrival" style="margin-right: 5px;"></i> <strong>Import Note:</strong> Items marked as <strong>Need Import (China)</strong> will be imported from China upon invoice confirmation.
+                            </div>
 
                             <!-- Total -->
                             <div class="inv-total-wrapper">
@@ -7272,10 +7291,12 @@ window.openInvoiceModal = (selectedItemId = null) => {
             if (foundItem.sellQty > 0 && foundItem.totalRevenue > 0) {
                 unitPrice = foundItem.totalRevenue / foundItem.sellQty;
             }
+            const currentStock = (foundItem.stock !== undefined ? foundItem.stock : (foundItem.totalQty || 0)) - (foundItem.sellQty || 0);
             invoiceItemsState.push({
                 name: foundItem.name || '',
                 qty: 1,
-                price: unitPrice
+                price: unitPrice,
+                status: currentStock > 0 ? 'In Stock' : 'Need Import (China)'
             });
         }
     }
@@ -7288,16 +7309,19 @@ window.openInvoiceModal = (selectedItemId = null) => {
             if (first.sellQty > 0 && first.totalRevenue > 0) {
                 unitPrice = first.totalRevenue / first.sellQty;
             }
+            const currentStock = (first.stock !== undefined ? first.stock : (first.totalQty || 0)) - (first.sellQty || 0);
             invoiceItemsState.push({
                 name: first.name || 'E13009L Power Transistor 400V 12A TO-3P | SMPS',
                 qty: 4,
-                price: unitPrice
+                price: unitPrice,
+                status: currentStock > 0 ? 'In Stock' : 'Need Import (China)'
             });
         } else {
             invoiceItemsState.push({
                 name: 'E13009L Power Transistor 400V 12A TO-3P | SMPS',
                 qty: 4,
-                price: 185
+                price: 185,
+                status: 'In Stock'
             });
         }
     }
@@ -7311,8 +7335,8 @@ window.closeInvoiceModal = () => {
     document.getElementById('invoice-modal').classList.add('hidden');
 };
 
-function addInvoiceItemRow(name = '', qty = 1, price = 0) {
-    invoiceItemsState.push({ name, qty, price });
+function addInvoiceItemRow(name = '', qty = 1, price = 0, status = 'In Stock') {
+    invoiceItemsState.push({ name, qty, price, status: status || 'In Stock' });
     renderInvoiceItemControls();
     updateInvoicePreview();
 }
@@ -7334,6 +7358,7 @@ function renderInvoiceItemControls() {
     invoiceItemsState.forEach((item, index) => {
         const row = document.createElement('div');
         row.className = 'invoice-item-row';
+        const currentStatus = item.status || 'In Stock';
 
         row.innerHTML = `
             <div>
@@ -7342,7 +7367,7 @@ function renderInvoiceItemControls() {
                         class="search-input-inner"
                         id="inv-item-name-${index}"
                         value="${(item.name || '').replace(/"/g, '&quot;')}"
-                        placeholder="🔍 Search or type item..."
+                        placeholder="🔍 Search stock or type item name..."
                         autocomplete="off"
                         style="width:100%;">
                     <button type="button" class="search-clear-btn ${item.name ? 'visible' : ''}" id="inv-clear-${index}" tabindex="-1" title="Clear">
@@ -7350,17 +7375,24 @@ function renderInvoiceItemControls() {
                     </button>
                     <div class="inv-item-dropdown" id="inv-dropdown-${index}">
                         <div class="dd-search-bar">
-                            <input type="text" id="inv-dd-search-${index}" placeholder="Search items..." autocomplete="off">
+                            <input type="text" id="inv-dd-search-${index}" placeholder="Search inventory items..." autocomplete="off">
                         </div>
                         <div id="inv-dd-list-${index}"></div>
                     </div>
                 </div>
             </div>
             <div>
-                <input type="number" id="inv-item-qty-${index}" value="${item.qty}" min="1" step="1" placeholder="Qty">
+                <select id="inv-item-status-${index}" class="inv-status-select" style="width:100%;">
+                    <option value="In Stock" ${currentStatus === 'In Stock' ? 'selected' : ''}>✅ In Stock</option>
+                    <option value="Need Import (China)" ${currentStatus === 'Need Import (China)' ? 'selected' : ''}>🇨🇳 Need Import (China)</option>
+                    <option value="Need Import" ${currentStatus === 'Need Import' ? 'selected' : ''}>🚢 Need Import</option>
+                </select>
             </div>
             <div>
-                <input type="number" id="inv-item-price-${index}" value="${item.price}" min="0" step="0.01" placeholder="Price">
+                <input type="number" id="inv-item-qty-${index}" value="${item.qty}" min="1" step="1" placeholder="Qty" style="text-align: center;">
+            </div>
+            <div>
+                <input type="number" id="inv-item-price-${index}" value="${item.price}" min="0" step="0.01" placeholder="Price" style="text-align: right;">
             </div>
             <div style="font-weight: 600; font-size: 0.85rem; text-align: right; color: var(--accent-blue);">
                 LKR ${(item.qty * item.price).toLocaleString()}
@@ -7374,11 +7406,19 @@ function renderInvoiceItemControls() {
         container.appendChild(row);
 
         // ── Searchable dropdown logic ──
-        const nameInput   = document.getElementById(`inv-item-name-${index}`);
-        const clearBtn    = document.getElementById(`inv-clear-${index}`);
-        const dropdown    = document.getElementById(`inv-dropdown-${index}`);
-        const ddSearchIn  = document.getElementById(`inv-dd-search-${index}`);
-        const ddList      = document.getElementById(`inv-dd-list-${index}`);
+        const nameInput    = document.getElementById(`inv-item-name-${index}`);
+        const clearBtn     = document.getElementById(`inv-clear-${index}`);
+        const dropdown     = document.getElementById(`inv-dropdown-${index}`);
+        const ddSearchIn   = document.getElementById(`inv-dd-search-${index}`);
+        const ddList       = document.getElementById(`inv-dd-list-${index}`);
+        const statusSelect = document.getElementById(`inv-item-status-${index}`);
+
+        if (statusSelect) {
+            statusSelect.addEventListener('change', (e) => {
+                invoiceItemsState[index].status = e.target.value;
+                updateInvoicePreview();
+            });
+        }
 
         function getDefaultPrice(found) {
             let p = found.buyPrice || 0;
@@ -7397,6 +7437,11 @@ function renderInvoiceItemControls() {
                 invoiceItemsState[index].price = price;
                 document.getElementById(`inv-item-price-${index}`).value = price;
             }
+            const currentStock = (invItem.stock !== undefined ? invItem.stock : (invItem.totalQty || 0)) - (invItem.sellQty || 0);
+            const autoStatus = currentStock > 0 ? 'In Stock' : 'Need Import (China)';
+            invoiceItemsState[index].status = autoStatus;
+            if (statusSelect) statusSelect.value = autoStatus;
+
             closeDropdown();
             updateInvoicePreview();
         }
@@ -7419,9 +7464,12 @@ function renderInvoiceItemControls() {
                 const nameHtml = q
                     ? (invItem.name || '').replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi'), '<mark style="background:rgba(59,130,246,0.35);color:#93c5fd;border-radius:2px;">$1</mark>')
                     : (invItem.name || '');
+                const stockBadge = qty > 0
+                    ? `<span class="opt-badge" style="background:rgba(16,185,129,0.15);color:#10b981;">Stock: ${qty}</span>`
+                    : `<span class="opt-badge" style="background:rgba(245,158,11,0.15);color:#f59e0b;">Out of Stock</span>`;
                 opt.innerHTML = `
                     <span class="opt-name">${nameHtml}</span>
-                    <span class="opt-meta">${priceLabel}<span class="opt-badge">Qty: ${qty >= 0 ? qty : '—'}</span></span>
+                    <span class="opt-meta">${priceLabel}${stockBadge}</span>
                 `;
                 opt.addEventListener('mousedown', (e) => {
                     e.preventDefault();
@@ -7566,21 +7614,39 @@ function updateInvoicePreview() {
     tbody.innerHTML = '';
 
     let itemsTotalSum = 0;
+    let hasImportItems = false;
 
     invoiceItemsState.forEach((item, index) => {
         const lineTotal = item.qty * item.price;
         itemsTotalSum += lineTotal;
+        const status = item.status || 'In Stock';
+        if (status !== 'In Stock') hasImportItems = true;
+
+        let statusHtml = '';
+        if (status === 'In Stock') {
+            statusHtml = `<span class="inv-status-pill inv-status-stock"><i class="fa-solid fa-circle-check"></i> In Stock</span>`;
+        } else if (status === 'Need Import (China)') {
+            statusHtml = `<span class="inv-status-pill inv-status-china"><i class="fa-solid fa-plane-arrival"></i> Need Import (China)</span>`;
+        } else {
+            statusHtml = `<span class="inv-status-pill inv-status-import"><i class="fa-solid fa-box-open"></i> ${status}</span>`;
+        }
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${index + 1}</td>
             <td><strong>${item.name || 'Item'}</strong></td>
+            <td class="text-center">${statusHtml}</td>
             <td class="text-center">${item.qty}</td>
             <td class="text-right">LKR ${item.price.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
             <td class="text-right" style="font-weight: 700;">LKR ${lineTotal.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}</td>
         `;
         tbody.appendChild(tr);
     });
+
+    const importNoteEl = document.getElementById('preview-import-note');
+    if (importNoteEl) {
+        importNoteEl.style.display = hasImportItems ? '' : 'none';
+    }
 
     // 4. Extra Charges & Grand Total
     const shippingFee = parseFloat(document.getElementById('inv-shipping').value) || 0;
@@ -7601,7 +7667,11 @@ function updateInvoicePreview() {
 
 document.getElementById('open-invoice-btn').addEventListener('click', () => window.openInvoiceModal());
 document.getElementById('inv-close-btn').addEventListener('click', () => window.closeInvoiceModal());
-document.getElementById('inv-add-item-btn').addEventListener('click', () => addInvoiceItemRow('', 1, 0));
+document.getElementById('inv-add-item-btn').addEventListener('click', () => addInvoiceItemRow('', 1, 0, 'In Stock'));
+const invAddImportBtn = document.getElementById('inv-add-import-item-btn');
+if (invAddImportBtn) {
+    invAddImportBtn.addEventListener('click', () => addInvoiceItemRow('', 1, 0, 'Need Import (China)'));
+}
 
 function printInvoice() {
     const paperEl = document.getElementById('invoice-paper-preview');
@@ -7615,6 +7685,7 @@ function printInvoice() {
     <meta charset="UTF-8">
     <title>Invoice</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @page { size: A4 portrait; margin: 12mm 15mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -7645,6 +7716,40 @@ function printInvoice() {
         .inv-table tbody tr:nth-child(even) { background: #f8fafc; }
 
         .inv-shipping-row td { background: #f0f4ff; color: #334155; font-size: 9pt; padding: 8px 10px; border-bottom: none; }
+
+        .inv-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 7.5pt;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .inv-status-stock {
+            background: #dcfce7 !important;
+            color: #15803d !important;
+            border: 1px solid #86efac !important;
+        }
+        .inv-status-china {
+            background: #fef3c7 !important;
+            color: #b45309 !important;
+            border: 1px solid #fcd34d !important;
+        }
+        .inv-status-import {
+            background: #e0f2fe !important;
+            color: #0369a1 !important;
+            border: 1px solid #7dd3fc !important;
+        }
+
+        #preview-import-note {
+            background: #fffbeb !important;
+            border: 1px solid #fde68a !important;
+            color: #92400e !important;
+        }
 
         .inv-total-wrapper { display: flex; justify-content: flex-end; margin-top: 14px; margin-bottom: 24px; }
         .inv-total-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 28px; min-width: 220px; }
@@ -7794,15 +7899,19 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
 
         // 5. Items Table using AutoTable
         const tableStartY = boxY + boxHeight + 8;
-        const tableHead = [['#', 'Item Description', 'Qty', 'Unit Price', 'Total']];
+        const tableHead = [['#', 'Item Description', 'Status', 'Qty', 'Unit Price', 'Total']];
 
         let itemsTotalSum = 0;
+        let hasImportItemsPdf = false;
         const tableBody = invoiceItemsState.map((item, idx) => {
             const lineTotal = item.qty * item.price;
             itemsTotalSum += lineTotal;
+            const status = item.status || 'In Stock';
+            if (status !== 'In Stock') hasImportItemsPdf = true;
             return [
                 (idx + 1).toString(),
                 item.name || 'Item',
+                status,
                 item.qty.toString(),
                 `LKR ${item.price.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}`,
                 `LKR ${lineTotal.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}`
@@ -7813,6 +7922,7 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
         tableBody.push([
             '',
             'Shipping & Handling Fee',
+            '',
             '',
             '',
             `LKR ${shippingFee.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2})}`
@@ -7836,16 +7946,26 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
                 cellPadding: 3.5
             },
             columnStyles: {
-                0: { cellWidth: 10, halign: 'center' },
+                0: { cellWidth: 8, halign: 'center' },
                 1: { cellWidth: 'auto' },
-                2: { cellWidth: 15, halign: 'center' },
-                3: { cellWidth: 32, halign: 'right' },
-                4: { cellWidth: 35, halign: 'right', fontStyle: 'bold' }
+                2: { cellWidth: 34, halign: 'center' },
+                3: { cellWidth: 14, halign: 'center' },
+                4: { cellWidth: 28, halign: 'right' },
+                5: { cellWidth: 30, halign: 'right', fontStyle: 'bold' }
             },
             didParseCell: (data) => {
                 if (data.row.index === tableBody.length - 1 && data.section === 'body') {
                     data.cell.styles.fillColor = [248, 250, 252];
                     data.cell.styles.textColor = [51, 65, 85];
+                } else if (data.section === 'body' && data.column.index === 2) {
+                    const val = (data.cell.raw || '').toString();
+                    if (val === 'In Stock') {
+                        data.cell.styles.textColor = [22, 101, 52];
+                        data.cell.styles.fontStyle = 'bold';
+                    } else if (val.includes('China') || val.includes('Import')) {
+                        data.cell.styles.textColor = [180, 83, 9];
+                        data.cell.styles.fontStyle = 'bold';
+                    }
                 }
             },
             margin: { left: margin, right: margin }
@@ -7897,6 +8017,14 @@ document.getElementById('inv-download-pdf-btn').addEventListener('click', () => 
                 doc.text(termsLines, margin + 5, afterTotalY + 16);
             }
             afterTotalY += wBoxHeight + 6;
+        }
+
+        if (hasImportItemsPdf) {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(8);
+            doc.setTextColor(180, 83, 9);
+            doc.text('* Note: Items marked "Need Import (China)" will be imported from China upon invoice confirmation.', margin, afterTotalY);
+            afterTotalY += 5;
         }
 
         // 8. Footer
