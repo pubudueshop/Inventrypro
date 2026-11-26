@@ -1288,8 +1288,11 @@
                         <i class="fa-solid fa-file-invoice"></i> <span id="inv-modal-title-text">Invoice Generator</span>
                     </h2>
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-secondary" id="inv-load-old-btn" onclick="openLoadOldInvoicePicker()" title="Load an existing old invoice/order into generator" style="font-size: 0.82rem; font-weight: 600;">
-                            <i class="fa-solid fa-clock-rotate-left"></i> Load Old Invoice
+                        <button type="button" class="btn btn-secondary" id="inv-new-blank-btn" onclick="openInvoiceModal()" title="Start a fresh blank invoice" style="font-size: 0.82rem; font-weight: 600;">
+                            <i class="fa-solid fa-file-circle-plus"></i> New Blank
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="inv-load-old-btn" onclick="openLoadOldInvoicePicker()" title="Load an existing old or saved invoice into generator" style="font-size: 0.82rem; font-weight: 600; background: rgba(245, 158, 11, 0.18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4);">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Load Old / Saved Invoice
                         </button>
                         <button type="button" class="btn btn-primary" id="inv-save-btn" style="background-color: var(--accent-green); border-color: var(--accent-green); font-weight: 600;">
                             <i class="fa-solid fa-cloud-arrow-up"></i> Save Invoice
@@ -1518,27 +1521,38 @@
 
         <!-- 📂 Load Old Invoice / Sales Order Picker Modal -->
         <div id="load-old-invoice-picker-modal" class="overlay hidden" style="z-index: 10000;">
-            <div class="overlay-content glass-panel" style="max-width: 750px; width: 95%; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="overlay-content glass-panel" style="max-width: 800px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Load Old / Past Invoice into Generator
-                    </h3>
+                    <div>
+                        <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Load Old / Saved Invoice
+                        </h3>
+                        <p style="margin: 3px 0 0 0; font-size: 0.8rem; color: var(--text-muted);">
+                            Select any previously saved invoice or past sales order to load into the generator.
+                        </p>
+                    </div>
                     <button type="button" class="btn btn-icon" onclick="closeLoadOldInvoicePicker()" title="Close">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <div style="margin-bottom: 12px; display: flex; gap: 8px;">
-                    <div class="search-bar" style="flex: 1;">
-                        <input type="text" id="picker-old-invoices-search" placeholder="Type invoice/order ID, customer name, phone, item..." oninput="filterOldInvoicePickerList()">
+                <div style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <div class="search-bar" style="flex: 1; min-width: 240px;">
+                        <input type="text" id="picker-old-invoices-search" placeholder="Search by invoice #, customer, phone, item..." oninput="filterOldInvoicePickerList()">
+                    </div>
+                    <div class="period-pills-group" style="margin-bottom: 0;">
+                        <button type="button" class="period-pill active" id="picker-filter-all" onclick="setPickerSourceFilter('all')">All</button>
+                        <button type="button" class="period-pill" id="picker-filter-cloud" onclick="setPickerSourceFilter('cloud')"><i class="fa-solid fa-cloud"></i> Cloud</button>
+                        <button type="button" class="period-pill" id="picker-filter-pos" onclick="setPickerSourceFilter('sales_order')"><i class="fa-solid fa-cash-register"></i> POS Orders</button>
                     </div>
                 </div>
-                <div style="flex: 1; overflow-y: auto; max-height: 400px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(0,0,0,0.15);">
-                    <div id="picker-old-invoices-list" style="display: flex; flex-direction: column; gap: 6px; padding: 8px;">
+                <div style="flex: 1; overflow-y: auto; max-height: 420px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(0,0,0,0.18);">
+                    <div id="picker-old-invoices-list" style="display: flex; flex-direction: column; gap: 8px; padding: 10px;">
                         <!-- Dynamic items -->
                     </div>
                 </div>
-                <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
-                    <button type="button" class="btn btn-secondary" onclick="closeLoadOldInvoicePicker()">Cancel</button>
+                <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+                    <span id="picker-total-count-text" style="font-size: 0.8rem; color: var(--text-muted);">0 invoices available</span>
+                    <button type="button" class="btn btn-secondary" onclick="closeLoadOldInvoicePicker()">Close</button>
                 </div>
             </div>
         </div>
@@ -3191,7 +3205,14 @@ let unsubscribeBills = null;
 let unsubscribeInvoices = null;
 let inventoryData = [];
 let expensesData = [];
-let invoicesData = [];
+let invoicesData = (() => {
+    try {
+        const cached = localStorage.getItem('ichouse_saved_invoices');
+        return cached ? JSON.parse(cached) : [];
+    } catch(e) {
+        return [];
+    }
+})();
 let currentExpensePeriod = 'all';
 let currentInvoicesPeriod = 'all';
 let currentEditingInvoiceDocId = null;
@@ -4069,6 +4090,9 @@ function startDataListeners() {
         querySnapshot.forEach((doc) => {
             invoicesData.push({ id: doc.id, ...doc.data() });
         });
+        try {
+            localStorage.setItem('ichouse_saved_invoices', JSON.stringify(invoicesData));
+        } catch(e) {}
 
         dirtyTabs.invoices = true;
 
@@ -8714,13 +8738,24 @@ window.saveInvoiceToFirestore = async () => {
     try {
         if (currentEditingInvoiceDocId) {
             await updateDoc(doc(db, "invoices", currentEditingInvoiceDocId), invoicePayload);
+            const exIdx = invoicesData.findIndex(i => i.id === currentEditingInvoiceDocId);
+            if (exIdx !== -1) {
+                invoicesData[exIdx] = { id: currentEditingInvoiceDocId, ...invoicePayload };
+            } else {
+                invoicesData.unshift({ id: currentEditingInvoiceDocId, ...invoicePayload });
+            }
             showInvoiceToast(`Invoice ${invId} updated in Cloud!`);
         } else {
             invoicePayload.createdAt = new Date().toISOString();
             const docRef = await addDoc(collection(db, "invoices"), invoicePayload);
             currentEditingInvoiceDocId = docRef.id;
+            invoicesData.unshift({ id: docRef.id, ...invoicePayload });
             showInvoiceToast(`Invoice ${invId} saved to Cloud!`);
         }
+
+        try {
+            localStorage.setItem('ichouse_saved_invoices', JSON.stringify(invoicesData));
+        } catch(e) {}
 
         const titleText = document.getElementById('inv-modal-title-text');
         if (titleText) titleText.textContent = `Edit Invoice (${invId})`;
@@ -8732,6 +8767,13 @@ window.saveInvoiceToFirestore = async () => {
                 btn.disabled = false;
             }
         });
+
+        // Instantly refresh all tabs, stats, and badges so user sees it right away!
+        if (typeof updateInvoiceSubtabBadges === 'function') updateInvoiceSubtabBadges();
+        if (typeof renderInvoicesTable === 'function') renderInvoicesTable();
+        if (typeof updateInvoicesStats === 'function') updateInvoicesStats();
+        if (typeof renderOldInvoicesTable === 'function') renderOldInvoicesTable();
+        if (typeof updateOldInvoicesStats === 'function') updateOldInvoicesStats();
     } catch (err) {
         console.error("Error saving invoice to Firestore:", err);
         alert("Failed to save invoice to Firebase: " + (err.message || err));
@@ -8980,14 +9022,80 @@ window.switchInvoiceSubView = (view) => {
     updateInvoiceSubtabBadges();
 };
 
+// ── Central Unified Invoices Store (Combines Cloud Invoices & POS Sales Orders) ──
+function getAllUnifiedInvoices() {
+    const list = [];
+    const seenInvoiceNumbers = new Set();
+
+    // 1. All Cloud-Saved Invoices (Newest First)
+    (invoicesData || []).forEach(inv => {
+        const num = (inv.invoiceNumber || '').trim();
+        if (num) seenInvoiceNumbers.add(num.toLowerCase());
+        list.push({
+            source: 'cloud',
+            id: inv.id,
+            key: inv.id,
+            invoiceNumber: inv.invoiceNumber || '—',
+            date: inv.date || (inv.createdAt ? inv.createdAt.split('T')[0] : ''),
+            customerName: inv.customer?.name || 'Walk-in Customer',
+            customerPhone: inv.customer?.phone || '',
+            items: inv.items || [],
+            itemCount: (inv.items || []).length,
+            firstItem: (inv.items && inv.items[0]?.name) || '',
+            grandTotal: parseFloat(inv.grandTotal) || 0,
+            paymentStatus: inv.paymentStatus || 'Paid',
+            timestamp: inv.createdAt || (inv.date ? new Date(inv.date).toISOString() : new Date().toISOString()),
+            raw: inv
+        });
+    });
+
+    // 2. All Sales Orders from Inventory POS
+    try {
+        const orders = getAllSalesOrders();
+        orders.forEach(order => {
+            const num = (order.orderId || '').trim();
+            // If already in cloud invoices, skip to prevent duplicates
+            if (num && seenInvoiceNumbers.has(num.toLowerCase())) {
+                return;
+            }
+            if (num) seenInvoiceNumbers.add(num.toLowerCase());
+
+            list.push({
+                source: 'sales_order',
+                id: order.groupKey,
+                key: order.groupKey,
+                invoiceNumber: order.orderId,
+                date: order.date || '',
+                customerName: order.customerName || 'Walk-in Customer',
+                customerPhone: order.customerPhone || order.customerWhatsApp || '',
+                items: order.items || [],
+                itemCount: (order.items || []).length,
+                firstItem: (order.items && order.items[0]?.itemName) || '',
+                grandTotal: parseFloat(order.totalRevenue) || 0,
+                paymentStatus: order.paymentStatus || 'Paid',
+                timestamp: order.timestamp || (order.date ? new Date(order.date).toISOString() : new Date().toISOString()),
+                raw: order
+            });
+        });
+    } catch(e) {
+        console.error("Error gathering sales orders:", e);
+    }
+
+    // Sort descending by date/timestamp (newest first)
+    return list.sort((a, b) => {
+        const dDiff = new Date(b.date || 0) - new Date(a.date || 0);
+        if (dDiff !== 0) return dDiff;
+        return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
+    });
+}
+
 window.updateInvoiceSubtabBadges = () => {
     const savedBadge = document.getElementById('badge-saved-invoices-count');
     const oldBadge = document.getElementById('badge-old-invoices-count');
     if (savedBadge) savedBadge.textContent = (invoicesData || []).length;
     if (oldBadge) {
         try {
-            const orders = getAllSalesOrders();
-            oldBadge.textContent = orders.length;
+            oldBadge.textContent = getAllUnifiedInvoices().length;
         } catch (e) {
             oldBadge.textContent = '0';
         }
@@ -9047,28 +9155,22 @@ function getOldInvoicesPeriodDates() {
 }
 
 function getFilteredOldInvoices() {
-    let orders = [];
-    try {
-        orders = getAllSalesOrders();
-    } catch (e) {
-        orders = [];
-    }
-
+    const all = getAllUnifiedInvoices();
     const { start, end } = getOldInvoicesPeriodDates();
     const statusFilter = document.getElementById('old-invoices-filter-status')?.value || '';
     const searchFilter = (document.getElementById('old-invoices-search-input')?.value || '').toLowerCase().trim();
 
-    return orders.filter(order => {
-        if (start && order.date < start) return false;
-        if (end && order.date > end) return false;
-        if (statusFilter && order.paymentStatus !== statusFilter) return false;
+    return all.filter(item => {
+        if (start && item.date < start) return false;
+        if (end && item.date > end) return false;
+        if (statusFilter && item.paymentStatus !== statusFilter) return false;
 
         if (searchFilter) {
-            const orderId = (order.orderId || '').toLowerCase();
-            const cust = (order.customerName || '').toLowerCase();
-            const phone = (order.customerPhone || order.customerWhatsApp || '').toLowerCase();
-            const items = (order.items || []).map(i => (i.itemName || '').toLowerCase()).join(' ');
-            if (!orderId.includes(searchFilter) && !cust.includes(searchFilter) && !phone.includes(searchFilter) && !items.includes(searchFilter)) {
+            const num = (item.invoiceNumber || '').toLowerCase();
+            const cust = (item.customerName || '').toLowerCase();
+            const phone = (item.customerPhone || '').toLowerCase();
+            const items = (item.items || []).map(i => (i.name || i.itemName || '').toLowerCase()).join(' ');
+            if (!num.includes(searchFilter) && !cust.includes(searchFilter) && !phone.includes(searchFilter) && !items.includes(searchFilter)) {
                 return false;
             }
         }
@@ -9092,58 +9194,60 @@ window.renderOldInvoicesTable = () => {
     if (emptyState) emptyState.classList.add('hidden');
     tbody.innerHTML = '';
 
-    filtered.forEach((order, index) => {
+    filtered.forEach((item, index) => {
         const tr = document.createElement('tr');
-        const itemCount = (order.items || []).length;
-        const firstItem = (order.items && order.items[0]?.itemName) || '';
+        const itemCount = item.itemCount || 0;
+        const firstItem = item.firstItem || '';
         const itemsSummary = itemCount > 1 ? `${firstItem} (+${itemCount - 1} more)` : (firstItem || '—');
-        const custName = order.customerName || 'Walk-in Customer';
-        const phone = order.customerPhone || order.customerWhatsApp || '';
-
-        // Check if this order is already saved in Firestore collection 'invoices'
-        const isSavedToCloud = invoicesData.some(inv => inv.invoiceNumber === order.orderId);
+        const isCloud = item.source === 'cloud';
 
         tr.innerHTML = `
             <td style="text-align: center; color: var(--text-muted); font-size: 0.82rem;">${index + 1}</td>
             <td>
-                <span style="font-weight: 700; color: #f59e0b; cursor: pointer; display: flex; align-items: center; gap: 5px;" onclick="editOldInvoiceInGenerator('${order.groupKey}')" title="Click to See & Update in Invoice Generator">
-                    ${escapeHtml(order.orderId || '—')}
-                    ${isSavedToCloud ? '<span title="Saved in Cloud Invoices" style="font-size:0.68rem; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981; font-weight:700;"><i class="fa-solid fa-cloud-check"></i> Cloud</span>' : ''}
-                </span>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-weight: 700; color: ${isCloud ? 'var(--accent-blue)' : '#f59e0b'}; cursor: pointer;" onclick="loadInvoiceToGenerator('${item.source}', '${item.id}')" title="Click to See & Update in Invoice Generator">
+                        ${escapeHtml(item.invoiceNumber || '—')}
+                    </span>
+                    ${isCloud 
+                        ? '<span style="font-size:0.68rem; padding:1px 6px; border-radius:4px; background:rgba(59,130,246,0.18); color:#60a5fa; font-weight:700;"><i class="fa-solid fa-cloud"></i> Cloud</span>' 
+                        : '<span style="font-size:0.68rem; padding:1px 6px; border-radius:4px; background:rgba(245,158,11,0.18); color:#f59e0b; font-weight:700;"><i class="fa-solid fa-cash-register"></i> POS Order</span>'}
+                </div>
             </td>
-            <td style="font-size: 0.85rem; white-space: nowrap;">${formatDateDisplay(order.date)}</td>
+            <td style="font-size: 0.85rem; white-space: nowrap;">${formatDateDisplay(item.date)}</td>
             <td>
-                <div style="font-weight: 600;">${escapeHtml(custName)}</div>
-                ${phone ? `
+                <div style="font-weight: 600;">${escapeHtml(item.customerName)}</div>
+                ${item.customerPhone ? `
                     <div style="margin-top:2px;">
-                        <a href="${formatWhatsAppUrl(phone, `Hello ${custName}, regarding your invoice #${order.orderId} from WWW.ICHOUSE.LK:`)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-chat" style="font-size:0.75rem; padding:2px 7px;">
-                            <i class="fa-brands fa-whatsapp"></i> ${escapeHtml(phone)}
+                        <a href="${formatWhatsAppUrl(item.customerPhone, `Hello ${item.customerName}, regarding your invoice #${item.invoiceNumber} from WWW.ICHOUSE.LK:`)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-chat" style="font-size:0.75rem; padding:2px 7px;">
+                            <i class="fa-brands fa-whatsapp"></i> ${escapeHtml(item.customerPhone)}
                         </a>
                     </div>
                 ` : ''}
             </td>
-            <td style="max-width: 220px; font-size: 0.85rem;" title="${escapeHtml((order.items || []).map(i => `${i.qty}x ${i.itemName}`).join(', '))}">
+            <td style="max-width: 220px; font-size: 0.85rem;" title="${escapeHtml((item.items || []).map(i => `${i.qty}x ${i.name || i.itemName}`).join(', '))}">
                 <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight:500;">${escapeHtml(itemsSummary)}</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">${itemCount} item${itemCount !== 1 ? 's' : ''} &bull; ${order.totalQty || 0} pcs</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${itemCount} item${itemCount !== 1 ? 's' : ''}</div>
             </td>
             <td style="text-align: right; font-weight: 700; color: var(--accent-green); white-space: nowrap;">
-                ${formatCurrency(order.totalRevenue || 0)}
+                ${formatCurrency(item.grandTotal || 0)}
             </td>
             <td style="text-align: center; white-space: nowrap;">
-                ${getInvoicesPaymentBadge(order.paymentStatus || 'Paid')}
+                ${getInvoicesPaymentBadge(item.paymentStatus || 'Paid')}
             </td>
             <td style="text-align: center;">
-                <div style="display: inline-flex; gap: 5px; align-items: center; flex-wrap: nowrap;">
-                    <button type="button" class="btn btn-sm" onclick="editOldInvoiceInGenerator('${order.groupKey}')" title="Load this invoice into Generator to view, update details, or edit items" style="background: rgba(245,158,11,0.18); color: #f59e0b; border: 1px solid rgba(245,158,11,0.4); padding: 4px 8px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                <div style="display: inline-flex; gap: 4px; align-items: center; flex-wrap: nowrap;">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="loadInvoiceToGenerator('${item.source}', '${item.id}')" title="Load this invoice into Generator to see, edit, update details, or edit items" style="background: ${isCloud ? 'var(--accent-blue)' : '#d97706'}; border-color: ${isCloud ? 'var(--accent-blue)' : '#d97706'}; padding: 4px 8px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                         <i class="fa-solid fa-pen-to-square"></i> See & Update
                     </button>
-                    <button type="button" class="btn btn-icon" onclick="openSaleReceiptModal('${order.groupKey}')" title="View Sale Receipt" style="padding: 4px; width: 28px; height: 28px; color: #3b82f6;">
-                        <i class="fa-solid fa-eye"></i>
-                    </button>
-                    <button type="button" class="btn btn-icon" onclick="printOldInvoiceDirect('${order.groupKey}')" title="Print as Official WWW.ICHOUSE.LK Invoice" style="padding: 4px; width: 28px; height: 28px; color: var(--accent-green);">
+                    ${!isCloud ? `
+                        <button type="button" class="btn btn-icon" onclick="openSaleReceiptModal('${item.id}')" title="View Sale Receipt" style="padding: 4px; width: 28px; height: 28px; color: #3b82f6;">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    ` : ''}
+                    <button type="button" class="btn btn-icon" onclick="${isCloud ? `printSavedInvoice('${item.id}')` : `printOldInvoiceDirect('${item.id}')`}" title="Print Invoice" style="padding: 4px; width: 28px; height: 28px; color: var(--accent-green);">
                         <i class="fa-solid fa-print"></i>
                     </button>
-                    <button type="button" class="btn btn-icon" onclick="downloadOldInvoicePDFDirect('${order.groupKey}')" title="Download PDF Invoice" style="padding: 4px; width: 28px; height: 28px; color: #a855f7;">
+                    <button type="button" class="btn btn-icon" onclick="${isCloud ? `downloadSavedInvoicePDF('${item.id}')` : `downloadOldInvoicePDFDirect('${item.id}')`}" title="Download PDF" style="padding: 4px; width: 28px; height: 28px; color: #a855f7;">
                         <i class="fa-solid fa-file-pdf"></i>
                     </button>
                 </div>
@@ -9166,10 +9270,10 @@ window.updateOldInvoicesStats = () => {
     let paidSum = 0;
     let dueSum = 0;
 
-    filtered.forEach(order => {
-        const val = parseFloat(order.totalRevenue) || 0;
+    filtered.forEach(item => {
+        const val = parseFloat(item.grandTotal) || 0;
         totalSum += val;
-        const status = order.paymentStatus || 'Paid';
+        const status = item.paymentStatus || 'Paid';
         if (status === 'Paid') {
             paidSum += val;
         } else if (status === 'Due' || status === 'Pending' || status === 'COD') {
@@ -9186,10 +9290,31 @@ window.updateOldInvoicesStats = () => {
     dueEl.textContent = formatCurrency(dueSum);
 };
 
+window.loadInvoiceToGenerator = (source, id) => {
+    if (source === 'cloud') {
+        const inv = invoicesData.find(i => i.id === id);
+        if (inv) {
+            openInvoiceModal(null, inv);
+            showInvoiceToast(`Loaded invoice ${inv.invoiceNumber || ''}`);
+        } else {
+            alert("Could not find saved invoice record.");
+        }
+    } else {
+        editOldInvoiceInGenerator(id);
+        showInvoiceToast(`Loaded sales order ${id}`);
+    }
+};
+
 window.editOldInvoiceInGenerator = (groupKey) => {
     const orders = getAllSalesOrders();
     const order = orders.find(o => o.groupKey === groupKey || o.orderId === groupKey);
     if (!order) {
+        // Fallback check in cloud invoices
+        const inv = invoicesData.find(i => i.id === groupKey || i.invoiceNumber === groupKey);
+        if (inv) {
+            openInvoiceModal(null, inv);
+            return;
+        }
         alert("Old invoice record not found.");
         return;
     }
@@ -9245,12 +9370,28 @@ window.downloadOldInvoicePDFDirect = (groupKey) => {
     }, 150);
 };
 
-// ── Picker Modal to Load Old Invoices Directly Inside Generator ──
+// ── Picker Modal to Load Old & Saved Invoices Directly Inside Generator ──
+let pickerSourceFilter = 'all';
+
+window.setPickerSourceFilter = (source) => {
+    pickerSourceFilter = source;
+    const allBtn = document.getElementById('picker-filter-all');
+    const cloudBtn = document.getElementById('picker-filter-cloud');
+    const posBtn = document.getElementById('picker-filter-pos');
+    [allBtn, cloudBtn, posBtn].forEach(b => b?.classList.remove('active'));
+    if (source === 'cloud') cloudBtn?.classList.add('active');
+    else if (source === 'sales_order') posBtn?.classList.add('active');
+    else allBtn?.classList.add('active');
+
+    filterOldInvoicePickerList();
+};
+
 window.openLoadOldInvoicePicker = () => {
     const modal = document.getElementById('load-old-invoice-picker-modal');
     if (!modal) return;
     modal.classList.remove('hidden');
-    filterOldInvoicePickerList();
+    pickerSourceFilter = 'all';
+    setPickerSourceFilter('all');
     const searchInput = document.getElementById('picker-old-invoices-search');
     if (searchInput) {
         searchInput.value = '';
@@ -9265,58 +9406,70 @@ window.closeLoadOldInvoicePicker = () => {
 
 window.filterOldInvoicePickerList = () => {
     const listEl = document.getElementById('picker-old-invoices-list');
+    const countEl = document.getElementById('picker-total-count-text');
     if (!listEl) return;
+
     const search = (document.getElementById('picker-old-invoices-search')?.value || '').toLowerCase().trim();
+    const allInvoices = getAllUnifiedInvoices();
 
-    let orders = [];
-    try {
-        orders = getAllSalesOrders();
-    } catch(e) {
-        orders = [];
-    }
-
-    const filtered = orders.filter(order => {
+    const filtered = allInvoices.filter(item => {
+        if (pickerSourceFilter !== 'all' && item.source !== pickerSourceFilter) return false;
         if (!search) return true;
-        const id = (order.orderId || '').toLowerCase();
-        const cust = (order.customerName || '').toLowerCase();
-        const phone = (order.customerPhone || order.customerWhatsApp || '').toLowerCase();
-        const items = (order.items || []).map(i => (i.itemName || '').toLowerCase()).join(' ');
+        const id = (item.invoiceNumber || '').toLowerCase();
+        const cust = (item.customerName || '').toLowerCase();
+        const phone = (item.customerPhone || '').toLowerCase();
+        const items = (item.items || []).map(i => (i.name || i.itemName || '').toLowerCase()).join(' ');
         return id.includes(search) || cust.includes(search) || phone.includes(search) || items.includes(search);
     });
 
+    if (countEl) {
+        countEl.textContent = `${filtered.length} invoice${filtered.length !== 1 ? 's' : ''} found`;
+    }
+
     if (filtered.length === 0) {
-        listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;"><i class="fa-solid fa-circle-info"></i> No matching past invoices found.</div>`;
+        listEl.innerHTML = `
+            <div style="text-align:center; padding:30px 20px; color:var(--text-muted); font-size:0.88rem;">
+                <i class="fa-solid fa-file-circle-xmark" style="font-size:2rem; margin-bottom:8px; opacity:0.5; display:block;"></i>
+                No matching invoices found. Save an invoice or create sales orders to see them here.
+            </div>
+        `;
         return;
     }
 
-    listEl.innerHTML = filtered.slice(0, 30).map(order => {
-        const isSaved = invoicesData.some(i => i.invoiceNumber === order.orderId);
-        const cust = order.customerName || 'Walk-in Customer';
-        const itemCount = (order.items || []).length;
-        const firstItem = (order.items && order.items[0]?.itemName) || '';
+    listEl.innerHTML = filtered.slice(0, 50).map(item => {
+        const isCloud = item.source === 'cloud';
+        const itemCount = item.itemCount || 0;
+        const firstItem = item.firstItem || '';
+        const cust = item.customerName || 'Walk-in Customer';
+        const badgeColor = isCloud ? '#3b82f6' : '#f59e0b';
+        const badgeBg = isCloud ? 'rgba(59,130,246,0.18)' : 'rgba(245,158,11,0.18)';
+        const badgeLabel = isCloud ? '<i class="fa-solid fa-cloud"></i> Cloud Saved' : '<i class="fa-solid fa-cash-register"></i> POS Order';
+
         return `
-            <div class="picker-invoice-row" onclick="selectPickerInvoice('${order.groupKey}')" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:8px; cursor:pointer; transition:all 0.15s ease;">
+            <div class="picker-invoice-row" onclick="selectPickerInvoice('${item.source}', '${item.id}')" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:8px; cursor:pointer; transition:all 0.15s ease;" onmouseover="this.style.borderColor='${badgeColor}'" onmouseout="this.style.borderColor='var(--panel-border)'">
                 <div>
-                    <div style="font-weight:700; color:#f59e0b; font-size:0.92rem; display:flex; align-items:center; gap:6px;">
-                        ${escapeHtml(order.orderId)}
-                        ${isSaved ? '<span style="font-size:0.68rem; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981;"><i class="fa-solid fa-cloud-check"></i> Cloud</span>' : ''}
+                    <div style="font-weight:700; color:${badgeColor}; font-size:0.92rem; display:flex; align-items:center; gap:8px;">
+                        ${escapeHtml(item.invoiceNumber)}
+                        <span style="font-size:0.7rem; padding:1px 6px; border-radius:4px; background:${badgeBg}; color:${badgeColor}; font-weight:700;">
+                            ${badgeLabel}
+                        </span>
                     </div>
                     <div style="font-size:0.82rem; color:var(--text-main); margin-top:2px;">
-                        <strong>${escapeHtml(cust)}</strong> ${order.customerPhone ? `&bull; ${escapeHtml(order.customerPhone)}` : ''}
+                        <strong>${escapeHtml(cust)}</strong> ${item.customerPhone ? `&bull; ${escapeHtml(item.customerPhone)}` : ''}
                     </div>
                     <div style="font-size:0.75rem; color:var(--text-muted);">
-                        ${formatDateDisplay(order.date)} &bull; ${itemCount} items (${escapeHtml(firstItem)})
+                        ${formatDateDisplay(item.date)} &bull; ${itemCount} items (${escapeHtml(firstItem || '—')})
                     </div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-weight:800; color:var(--accent-green); font-size:1rem;">
-                        ${formatCurrency(order.totalRevenue)}
+                    <div style="font-weight:800; color:var(--accent-green); font-size:1.02rem;">
+                        ${formatCurrency(item.grandTotal)}
                     </div>
                     <div style="font-size:0.75rem; color:var(--text-muted);">
-                        Status: <strong>${escapeHtml(order.paymentStatus || 'Paid')}</strong>
+                        Status: <strong>${escapeHtml(item.paymentStatus || 'Paid')}</strong>
                     </div>
-                    <button type="button" class="btn btn-sm btn-primary" style="margin-top:4px; padding:3px 10px; font-size:0.75rem; background:#d97706; border-color:#d97706;">
-                        <i class="fa-solid fa-arrow-right"></i> Load & Update
+                    <button type="button" class="btn btn-sm btn-primary" style="margin-top:4px; padding:3px 10px; font-size:0.75rem; background:${badgeColor}; border-color:${badgeColor};">
+                        <i class="fa-solid fa-arrow-right"></i> Load & Edit
                     </button>
                 </div>
             </div>
@@ -9324,9 +9477,9 @@ window.filterOldInvoicePickerList = () => {
     }).join('');
 };
 
-window.selectPickerInvoice = (groupKey) => {
+window.selectPickerInvoice = (source, id) => {
     closeLoadOldInvoicePicker();
-    editOldInvoiceInGenerator(groupKey);
+    loadInvoiceToGenerator(source, id);
 };
 
 // ── Bills Photo State ──────────────────────────────────────
