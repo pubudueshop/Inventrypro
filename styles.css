@@ -1085,7 +1085,20 @@ tbody tr:hover {
     box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
 }
 
+.period-pill.active-invoices {
+    background: var(--accent-blue);
+    color: #ffffff;
+    border-color: var(--accent-blue);
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+}
+
 .nav-tab-btn.active-bills {
+    background: var(--accent-blue) !important;
+    color: #ffffff !important;
+    border-color: var(--accent-blue) !important;
+}
+
+.nav-tab-btn.active-invoices {
     background: var(--accent-blue) !important;
     color: #ffffff !important;
     border-color: var(--accent-blue) !important;
