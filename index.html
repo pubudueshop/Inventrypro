@@ -1288,6 +1288,9 @@
                         <i class="fa-solid fa-file-invoice"></i> <span id="inv-modal-title-text">Invoice Generator</span>
                     </h2>
                     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-secondary" id="inv-load-old-btn" onclick="openLoadOldInvoicePicker()" title="Load an existing old invoice/order into generator" style="font-size: 0.82rem; font-weight: 600;">
+                            <i class="fa-solid fa-clock-rotate-left"></i> Load Old Invoice
+                        </button>
                         <button type="button" class="btn btn-primary" id="inv-save-btn" style="background-color: var(--accent-green); border-color: var(--accent-green); font-weight: 600;">
                             <i class="fa-solid fa-cloud-arrow-up"></i> Save Invoice
                         </button>
@@ -1513,6 +1516,33 @@
             </div>
         </div>
 
+        <!-- 📂 Load Old Invoice / Sales Order Picker Modal -->
+        <div id="load-old-invoice-picker-modal" class="overlay hidden" style="z-index: 10000;">
+            <div class="overlay-content glass-panel" style="max-width: 750px; width: 95%; max-height: 85vh; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
+                    <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Load Old / Past Invoice into Generator
+                    </h3>
+                    <button type="button" class="btn btn-icon" onclick="closeLoadOldInvoicePicker()" title="Close">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div style="margin-bottom: 12px; display: flex; gap: 8px;">
+                    <div class="search-bar" style="flex: 1;">
+                        <input type="text" id="picker-old-invoices-search" placeholder="Type invoice/order ID, customer name, phone, item..." oninput="filterOldInvoicePickerList()">
+                    </div>
+                </div>
+                <div style="flex: 1; overflow-y: auto; max-height: 400px; border: 1px solid var(--panel-border); border-radius: 8px; background: rgba(0,0,0,0.15);">
+                    <div id="picker-old-invoices-list" style="display: flex; flex-direction: column; gap: 6px; padding: 8px;">
+                        <!-- Dynamic items -->
+                    </div>
+                </div>
+                <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closeLoadOldInvoicePicker()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
 
         <header class="glass-header">
             <div class="logo" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px;">
@@ -1565,7 +1595,10 @@
                 <i class="fa-solid fa-file-invoice-dollar"></i> Purchase Bills
             </button>
             <button id="tab-btn-invoices" class="nav-tab-btn" onclick="switchMainTab('invoices')">
-                <i class="fa-solid fa-file-invoice"></i> Invoices
+                <i class="fa-solid fa-file-invoice"></i> Saved Invoices
+            </button>
+            <button id="tab-btn-old-invoices" class="nav-tab-btn" onclick="switchMainTab('old-invoices')">
+                <i class="fa-solid fa-clock-rotate-left"></i> Old Invoices
             </button>
         </nav>
 
@@ -2904,111 +2937,232 @@
 
             <!-- Invoices View Tab -->
             <div id="invoices-view-tab" class="section-container hidden">
-                <!-- Period Filter Bar & Actions -->
-                <div class="period-filter-bar glass-panel" style="flex-wrap: wrap; gap: 10px;">
-                    <div class="period-pills-group">
-                        <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 4px;">
-                            <i class="fa-solid fa-calendar-days"></i> Period:
-                        </span>
-                        <button type="button" class="period-pill active-invoices" data-invoices-period="all" onclick="setInvoicesPeriod('all')">All Time</button>
-                        <button type="button" class="period-pill" data-invoices-period="today" onclick="setInvoicesPeriod('today')">Today</button>
-                        <button type="button" class="period-pill" data-invoices-period="this_week" onclick="setInvoicesPeriod('this_week')">This Week</button>
-                        <button type="button" class="period-pill" data-invoices-period="this_month" onclick="setInvoicesPeriod('this_month')">This Month</button>
-                        <button type="button" class="period-pill" data-invoices-period="last_month" onclick="setInvoicesPeriod('last_month')">Last Month</button>
-                        <button type="button" class="period-pill" data-invoices-period="this_year" onclick="setInvoicesPeriod('this_year')">This Year</button>
-                        <button type="button" class="period-pill" data-invoices-period="custom" onclick="setInvoicesPeriod('custom')">Custom Range</button>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <label style="margin-bottom:0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);"><i class="fa-solid fa-circle-check"></i> Status:</label>
-                        <select id="invoices-filter-status" onchange="renderInvoicesTable(); updateInvoicesStats();" style="font-size: 0.82rem; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
-                            <option value="">All Statuses</option>
-                            <option value="Paid">✅ Paid</option>
-                            <option value="Pending">⏳ Pending</option>
-                            <option value="Partial">🔄 Partial</option>
-                            <option value="Due">⚠️ Credit / Due</option>
-                            <option value="COD">📦 COD</option>
-                        </select>
-                    </div>
-                    <div class="custom-range-inputs" id="invoices-custom-range-container" style="display: none;">
-                        <label style="margin-bottom:0; font-size: 0.82rem;">From:</label>
-                        <input type="date" id="invoices-start-date" onchange="renderInvoicesTable(); updateInvoicesStats();">
-                        <label style="margin-bottom:0; font-size: 0.82rem;">To:</label>
-                        <input type="date" id="invoices-end-date" onchange="renderInvoicesTable(); updateInvoicesStats();">
-                        <button id="invoices-clear-custom-btn" class="btn btn-icon" title="Clear Date Filter" style="padding:6px; width:30px; height:30px;" onclick="document.getElementById('invoices-start-date').value=''; document.getElementById('invoices-end-date').value=''; renderInvoicesTable(); updateInvoicesStats();">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    </div>
+                <!-- Dual Sub-Tab Switcher: Saved Invoices vs Old Already Invoices -->
+                <div class="invoice-subtabs-bar" style="display: flex; gap: 10px; margin-bottom: 16px; border-bottom: 2px solid var(--panel-border); padding-bottom: 12px; align-items: center; flex-wrap: wrap;">
+                    <button type="button" id="subtab-btn-saved-invoices" class="invoice-subtab-btn active-saved" onclick="switchInvoiceSubView('saved')">
+                        <i class="fa-solid fa-cloud"></i> Newly Saved Invoices
+                        <span id="badge-saved-invoices-count" style="margin-left: 6px; font-size: 0.76rem; background: rgba(255,255,255,0.22); color: #fff; padding: 2px 7px; border-radius: 12px; font-weight: 700;">0</span>
+                    </button>
+                    <button type="button" id="subtab-btn-old-invoices" class="invoice-subtab-btn" onclick="switchInvoiceSubView('old')">
+                        <i class="fa-solid fa-clock-rotate-left" style="color: #f59e0b;"></i> Old Already Invoices (See & Update)
+                        <span id="badge-old-invoices-count" style="margin-left: 6px; font-size: 0.76rem; background: rgba(245,158,11,0.25); color: #f59e0b; padding: 2px 7px; border-radius: 12px; font-weight: 700;">0</span>
+                    </button>
                     <div style="margin-left: auto; display: flex; gap: 8px;">
-                        <button type="button" class="btn btn-primary" onclick="openInvoiceModal()" style="background-color: var(--accent-blue); padding: 6px 14px; font-size: 0.85rem;">
+                        <button type="button" class="btn btn-primary" onclick="openInvoiceModal()" style="background-color: var(--accent-blue); padding: 7px 16px; font-size: 0.85rem; font-weight: 600;">
                             <i class="fa-solid fa-plus"></i> Create New Invoice
                         </button>
                     </div>
                 </div>
 
-                <!-- Invoices Stats Summary -->
-                <section class="dashboard">
-                    <div class="stat-card glass-panel">
-                        <div class="stat-icon blue"><i class="fa-solid fa-file-invoice"></i></div>
-                        <div class="stat-info">
-                            <h3>Total Invoices</h3>
-                            <p id="stat-invoices-count">0</p>
+                <!-- 1. Newly Saved Cloud Invoices Sub-View -->
+                <div id="invoices-subview-saved">
+                    <!-- Period Filter Bar & Actions -->
+                    <div class="period-filter-bar glass-panel" style="flex-wrap: wrap; gap: 10px;">
+                        <div class="period-pills-group">
+                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 4px;">
+                                <i class="fa-solid fa-calendar-days"></i> Period:
+                            </span>
+                            <button type="button" class="period-pill active-invoices" data-invoices-period="all" onclick="setInvoicesPeriod('all')">All Time</button>
+                            <button type="button" class="period-pill" data-invoices-period="today" onclick="setInvoicesPeriod('today')">Today</button>
+                            <button type="button" class="period-pill" data-invoices-period="this_week" onclick="setInvoicesPeriod('this_week')">This Week</button>
+                            <button type="button" class="period-pill" data-invoices-period="this_month" onclick="setInvoicesPeriod('this_month')">This Month</button>
+                            <button type="button" class="period-pill" data-invoices-period="last_month" onclick="setInvoicesPeriod('last_month')">Last Month</button>
+                            <button type="button" class="period-pill" data-invoices-period="this_year" onclick="setInvoicesPeriod('this_year')">This Year</button>
+                            <button type="button" class="period-pill" data-invoices-period="custom" onclick="setInvoicesPeriod('custom')">Custom Range</button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <label style="margin-bottom:0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);"><i class="fa-solid fa-circle-check"></i> Status:</label>
+                            <select id="invoices-filter-status" onchange="renderInvoicesTable(); updateInvoicesStats();" style="font-size: 0.82rem; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
+                                <option value="">All Statuses</option>
+                                <option value="Paid">✅ Paid</option>
+                                <option value="Pending">⏳ Pending</option>
+                                <option value="Partial">🔄 Partial</option>
+                                <option value="Due">⚠️ Credit / Due</option>
+                                <option value="COD">📦 COD</option>
+                            </select>
+                        </div>
+                        <div class="custom-range-inputs" id="invoices-custom-range-container" style="display: none;">
+                            <label style="margin-bottom:0; font-size: 0.82rem;">From:</label>
+                            <input type="date" id="invoices-start-date" onchange="renderInvoicesTable(); updateInvoicesStats();">
+                            <label style="margin-bottom:0; font-size: 0.82rem;">To:</label>
+                            <input type="date" id="invoices-end-date" onchange="renderInvoicesTable(); updateInvoicesStats();">
+                            <button id="invoices-clear-custom-btn" class="btn btn-icon" title="Clear Date Filter" style="padding:6px; width:30px; height:30px;" onclick="document.getElementById('invoices-start-date').value=''; document.getElementById('invoices-end-date').value=''; renderInvoicesTable(); updateInvoicesStats();">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="stat-card glass-panel">
-                        <div class="stat-icon orange"><i class="fa-solid fa-money-bill-wave"></i></div>
-                        <div class="stat-info">
-                            <h3>Total Invoiced</h3>
-                            <p id="stat-invoices-total">Rs 0.00</p>
-                        </div>
-                    </div>
-                    <div class="stat-card glass-panel">
-                        <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
-                        <div class="stat-info">
-                            <h3>Paid Collected</h3>
-                            <p id="stat-invoices-paid">Rs 0.00</p>
-                        </div>
-                    </div>
-                    <div class="stat-card glass-panel">
-                        <div class="stat-icon red"><i class="fa-solid fa-clock"></i></div>
-                        <div class="stat-info">
-                            <h3>Pending / Due</h3>
-                            <p id="stat-invoices-due">Rs 0.00</p>
-                        </div>
-                    </div>
-                </section>
 
-                <!-- Invoices Table Section -->
-                <section class="table-section glass-panel">
-                    <div class="table-header-controls" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-                        <h2 style="color: var(--accent-blue); margin-bottom: 0;"><i class="fa-solid fa-file-invoice"></i> Saved Invoices</h2>
-                        <div class="search-bar" style="max-width: 380px; width: 100%;">
-                            <input type="text" id="invoices-search-input" placeholder="Search invoice #, customer, phone..." oninput="renderInvoicesTable()">
+                    <!-- Invoices Stats Summary -->
+                    <section class="dashboard">
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon blue"><i class="fa-solid fa-file-invoice"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Invoices</h3>
+                                <p id="stat-invoices-count">0</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon orange"><i class="fa-solid fa-money-bill-wave"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Invoiced</h3>
+                                <p id="stat-invoices-total">Rs 0.00</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-info">
+                                <h3>Paid Collected</h3>
+                                <p id="stat-invoices-paid">Rs 0.00</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon red"><i class="fa-solid fa-clock"></i></div>
+                            <div class="stat-info">
+                                <h3>Pending / Due</h3>
+                                <p id="stat-invoices-due">Rs 0.00</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Invoices Table Section -->
+                    <section class="table-section glass-panel">
+                        <div class="table-header-controls" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                            <h2 style="color: var(--accent-blue); margin-bottom: 0;"><i class="fa-solid fa-file-invoice"></i> Newly Saved Cloud Invoices</h2>
+                            <div class="search-bar" style="max-width: 380px; width: 100%;">
+                                <input type="text" id="invoices-search-input" placeholder="Search invoice #, customer, phone..." oninput="renderInvoicesTable()">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 45px; text-align: center;">#</th>
+                                        <th>Invoice ID</th>
+                                        <th>Date</th>
+                                        <th>Customer Details</th>
+                                        <th>Items</th>
+                                        <th style="text-align: right;">Total Amount</th>
+                                        <th style="text-align: center;">Status</th>
+                                        <th style="text-align: center; width: 160px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoices-tbody">
+                                    <!-- Dynamic Invoices Rows -->
+                                </tbody>
+                            </table>
+                            <div id="invoices-empty-state" class="empty-state hidden">
+                                <i class="fa-solid fa-file-invoice"></i>
+                                <p>No invoices found matching your filters. Click "Create New Invoice" to start.</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 2. Old / Already Created Invoices Sub-View -->
+                <div id="invoices-subview-old" class="hidden">
+                    <!-- Period Filter Bar for Old Invoices -->
+                    <div class="period-filter-bar glass-panel" style="flex-wrap: wrap; gap: 10px;">
+                        <div class="period-pills-group">
+                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-right: 4px;">
+                                <i class="fa-solid fa-calendar-days"></i> Period:
+                            </span>
+                            <button type="button" class="period-pill active-old-invoices" data-old-invoices-period="all" onclick="setOldInvoicesPeriod('all')">All Time</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="today" onclick="setOldInvoicesPeriod('today')">Today</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="this_week" onclick="setOldInvoicesPeriod('this_week')">This Week</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="this_month" onclick="setOldInvoicesPeriod('this_month')">This Month</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="last_month" onclick="setOldInvoicesPeriod('last_month')">Last Month</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="this_year" onclick="setOldInvoicesPeriod('this_year')">This Year</button>
+                            <button type="button" class="period-pill" data-old-invoices-period="custom" onclick="setOldInvoicesPeriod('custom')">Custom Range</button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <label style="margin-bottom:0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted);"><i class="fa-solid fa-circle-check"></i> Status:</label>
+                            <select id="old-invoices-filter-status" onchange="renderOldInvoicesTable(); updateOldInvoicesStats();" style="font-size: 0.82rem; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
+                                <option value="">All Statuses</option>
+                                <option value="Paid">✅ Paid</option>
+                                <option value="Pending">⏳ Pending</option>
+                                <option value="Due">⚠️ Credit / Due</option>
+                                <option value="COD">📦 COD</option>
+                            </select>
+                        </div>
+                        <div class="custom-range-inputs" id="old-invoices-custom-range-container" style="display: none;">
+                            <label style="margin-bottom:0; font-size: 0.82rem;">From:</label>
+                            <input type="date" id="old-invoices-start-date" onchange="renderOldInvoicesTable(); updateOldInvoicesStats();">
+                            <label style="margin-bottom:0; font-size: 0.82rem;">To:</label>
+                            <input type="date" id="old-invoices-end-date" onchange="renderOldInvoicesTable(); updateOldInvoicesStats();">
+                            <button id="old-invoices-clear-custom-btn" class="btn btn-icon" title="Clear Date Filter" style="padding:6px; width:30px; height:30px;" onclick="document.getElementById('old-invoices-start-date').value=''; document.getElementById('old-invoices-end-date').value=''; renderOldInvoicesTable(); updateOldInvoicesStats();">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
                         </div>
                     </div>
-                    <div class="table-responsive">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th style="width: 45px; text-align: center;">#</th>
-                                    <th>Invoice ID</th>
-                                    <th>Date</th>
-                                    <th>Customer Details</th>
-                                    <th>Items</th>
-                                    <th style="text-align: right;">Total Amount</th>
-                                    <th style="text-align: center;">Status</th>
-                                    <th style="text-align: center; width: 160px;">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="invoices-tbody">
-                                <!-- Dynamic Invoices Rows -->
-                            </tbody>
-                        </table>
-                        <div id="invoices-empty-state" class="empty-state hidden">
-                            <i class="fa-solid fa-file-invoice"></i>
-                            <p>No invoices found matching your filters. Click "Create New Invoice" to start.</p>
+
+                    <!-- Old Invoices Stats Summary -->
+                    <section class="dashboard">
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon orange"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Old Invoices</h3>
+                                <p id="stat-old-invoices-count">0</p>
+                            </div>
                         </div>
-                    </div>
-                </section>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon blue"><i class="fa-solid fa-sack-dollar"></i></div>
+                            <div class="stat-info">
+                                <h3>Total Sales Value</h3>
+                                <p id="stat-old-invoices-total">Rs 0.00</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                            <div class="stat-info">
+                                <h3>Paid Amount</h3>
+                                <p id="stat-old-invoices-paid">Rs 0.00</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel">
+                            <div class="stat-icon red"><i class="fa-solid fa-clock"></i></div>
+                            <div class="stat-info">
+                                <h3>Pending / Due</h3>
+                                <p id="stat-old-invoices-due">Rs 0.00</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Old Invoices Table Section -->
+                    <section class="table-section glass-panel">
+                        <div class="table-header-controls" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <h2 style="color: #f59e0b; margin-bottom: 2px;"><i class="fa-solid fa-clock-rotate-left"></i> Old Already Created Invoices (Sales Orders)</h2>
+                                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0;">Click <strong style="color: var(--accent-blue);">See & Update</strong> on any invoice to load it into the invoice generator, edit customer, items, prices, or print!</p>
+                            </div>
+                            <div class="search-bar" style="max-width: 380px; width: 100%;">
+                                <input type="text" id="old-invoices-search-input" placeholder="Search order/invoice #, customer, phone, item..." oninput="renderOldInvoicesTable()">
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width: 45px; text-align: center;">#</th>
+                                        <th>Invoice / Order ID</th>
+                                        <th>Date</th>
+                                        <th>Customer Details</th>
+                                        <th>Items Summary</th>
+                                        <th style="text-align: right;">Total Amount</th>
+                                        <th style="text-align: center;">Status</th>
+                                        <th style="text-align: center; width: 210px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="old-invoices-tbody">
+                                    <!-- Dynamic Old Invoices Rows -->
+                                </tbody>
+                            </table>
+                            <div id="old-invoices-empty-state" class="empty-state hidden">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                                <p>No old invoices found matching your filters.</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
             </div>
         </main>
     </div>
@@ -3421,6 +3575,7 @@ window.switchMainTab = (tabName) => {
     const profitBtn = document.getElementById('tab-btn-profit');
     const billsBtn = document.getElementById('tab-btn-bills');
     const invoicesBtn = document.getElementById('tab-btn-invoices');
+    const oldInvoicesBtn = document.getElementById('tab-btn-old-invoices');
 
     invTab.classList.add('hidden');
     if (salesTab) salesTab.classList.add('hidden');
@@ -3435,6 +3590,7 @@ window.switchMainTab = (tabName) => {
     profitBtn.classList.remove('active', 'active-profit');
     if (billsBtn) billsBtn.classList.remove('active', 'active-bills');
     if (invoicesBtn) invoicesBtn.classList.remove('active', 'active-invoices');
+    if (oldInvoicesBtn) oldInvoicesBtn.classList.remove('active', 'active-old-invoices');
 
     if (tabName === 'sales') {
         if (salesTab) salesTab.classList.remove('hidden');
@@ -3461,11 +3617,15 @@ window.switchMainTab = (tabName) => {
         renderBillsTable();
         updateBillsStats();
         dirtyTabs.bills = false;
+    } else if (tabName === 'old-invoices') {
+        if (invoicesTab) invoicesTab.classList.remove('hidden');
+        if (oldInvoicesBtn) oldInvoicesBtn.classList.add('active', 'active-old-invoices');
+        switchInvoiceSubView('old');
+        dirtyTabs.old_invoices = false;
     } else if (tabName === 'invoices') {
         if (invoicesTab) invoicesTab.classList.remove('hidden');
         if (invoicesBtn) invoicesBtn.classList.add('active', 'active-invoices');
-        renderInvoicesTable();
-        updateInvoicesStats();
+        switchInvoiceSubView('saved');
         dirtyTabs.invoices = false;
     } else {
         invTab.classList.remove('hidden');
@@ -3837,7 +3997,11 @@ function startDataListeners() {
             populateProfitCategoryDropdown();
             renderProfitAnalytics();
             dirtyTabs.profit = false;
+        } else if (currentActiveMainTab === 'old-invoices' || (currentActiveMainTab === 'invoices' && currentInvoiceSubView === 'old')) {
+            if (typeof renderOldInvoicesTable === 'function') renderOldInvoicesTable();
+            if (typeof updateOldInvoicesStats === 'function') updateOldInvoicesStats();
         }
+        if (typeof updateInvoiceSubtabBadges === 'function') updateInvoiceSubtabBadges();
     }, (error) => {
         isInventoryLoading = false;
         renderTable();
@@ -3908,11 +4072,16 @@ function startDataListeners() {
 
         dirtyTabs.invoices = true;
 
-        if (currentActiveMainTab === 'invoices') {
+        if (currentActiveMainTab === 'old-invoices' || (currentActiveMainTab === 'invoices' && currentInvoiceSubView === 'old')) {
+            if (typeof renderOldInvoicesTable === 'function') renderOldInvoicesTable();
+            if (typeof updateOldInvoicesStats === 'function') updateOldInvoicesStats();
+            dirtyTabs.invoices = false;
+        } else if (currentActiveMainTab === 'invoices') {
             renderInvoicesTable();
             updateInvoicesStats();
             dirtyTabs.invoices = false;
         }
+        if (typeof updateInvoiceSubtabBadges === 'function') updateInvoiceSubtabBadges();
     }, (error) => {
         isInvoicesLoading = false;
         console.error("Error fetching invoices data: ", error);
@@ -7443,10 +7612,17 @@ window.openInvoiceModal = (selectedItemId = null, invoiceToEdit = null) => {
 
     if (invoiceToEdit) {
         currentEditingInvoiceDocId = invoiceToEdit.id;
-        if (invTitleText) invTitleText.textContent = `Edit Invoice (${invoiceToEdit.invoiceNumber || 'Saved'})`;
-        const updateText = '<i class="fa-solid fa-floppy-disk"></i> Update Invoice';
-        if (saveBtn) saveBtn.innerHTML = updateText;
-        if (saveBtnBottom) saveBtnBottom.innerHTML = updateText;
+        if (invoiceToEdit.isOldSaleOrder) {
+            if (invTitleText) invTitleText.innerHTML = `<i class="fa-solid fa-clock-rotate-left" style="color:#f59e0b;"></i> See & Update Old Invoice: <span style="color:var(--accent-blue);">${escapeHtml(invoiceToEdit.invoiceNumber || '')}</span>`;
+            const saveText = invoiceToEdit.id ? '<i class="fa-solid fa-floppy-disk"></i> Update Cloud Invoice' : '<i class="fa-solid fa-cloud-arrow-up"></i> Save / Update to Cloud';
+            if (saveBtn) saveBtn.innerHTML = saveText;
+            if (saveBtnBottom) saveBtnBottom.innerHTML = saveText;
+        } else {
+            if (invTitleText) invTitleText.textContent = `Edit Invoice (${invoiceToEdit.invoiceNumber || 'Saved'})`;
+            const updateText = '<i class="fa-solid fa-floppy-disk"></i> Update Invoice';
+            if (saveBtn) saveBtn.innerHTML = updateText;
+            if (saveBtnBottom) saveBtnBottom.innerHTML = updateText;
+        }
 
         // Customer details
         const custNameEl = document.getElementById('inv-cust-name');
@@ -8753,6 +8929,405 @@ if (invSaveTopBtn) invSaveTopBtn.addEventListener('click', () => window.saveInvo
 
 const invSaveBtmBtn = document.getElementById('inv-save-btn-bottom');
 if (invSaveBtmBtn) invSaveBtmBtn.addEventListener('click', () => window.saveInvoiceToFirestore());
+
+// ── Invoices Dual Sub-View & Old Invoices (Sales Orders) Logic ──
+let currentInvoiceSubView = 'saved';
+let currentOldInvoicesPeriod = 'all';
+
+window.switchInvoiceSubView = (view) => {
+    currentInvoiceSubView = view;
+    const savedContainer = document.getElementById('invoices-subview-saved');
+    const oldContainer = document.getElementById('invoices-subview-old');
+    const savedBtn = document.getElementById('subtab-btn-saved-invoices');
+    const oldBtn = document.getElementById('subtab-btn-old-invoices');
+    const topInvoicesBtn = document.getElementById('tab-btn-invoices');
+    const topOldInvoicesBtn = document.getElementById('tab-btn-old-invoices');
+
+    if (view === 'old') {
+        if (savedContainer) savedContainer.classList.add('hidden');
+        if (oldContainer) oldContainer.classList.remove('hidden');
+
+        if (savedBtn) {
+            savedBtn.classList.remove('active-saved');
+        }
+        if (oldBtn) {
+            oldBtn.classList.add('active-old');
+        }
+
+        if (topInvoicesBtn) topInvoicesBtn.classList.remove('active', 'active-invoices');
+        if (topOldInvoicesBtn) topOldInvoicesBtn.classList.add('active', 'active-old-invoices');
+
+        renderOldInvoicesTable();
+        updateOldInvoicesStats();
+    } else {
+        if (oldContainer) oldContainer.classList.add('hidden');
+        if (savedContainer) savedContainer.classList.remove('hidden');
+
+        if (oldBtn) {
+            oldBtn.classList.remove('active-old');
+        }
+        if (savedBtn) {
+            savedBtn.classList.add('active-saved');
+        }
+
+        if (topOldInvoicesBtn) topOldInvoicesBtn.classList.remove('active', 'active-old-invoices');
+        if (topInvoicesBtn) topInvoicesBtn.classList.add('active', 'active-invoices');
+
+        renderInvoicesTable();
+        updateInvoicesStats();
+    }
+
+    updateInvoiceSubtabBadges();
+};
+
+window.updateInvoiceSubtabBadges = () => {
+    const savedBadge = document.getElementById('badge-saved-invoices-count');
+    const oldBadge = document.getElementById('badge-old-invoices-count');
+    if (savedBadge) savedBadge.textContent = (invoicesData || []).length;
+    if (oldBadge) {
+        try {
+            const orders = getAllSalesOrders();
+            oldBadge.textContent = orders.length;
+        } catch (e) {
+            oldBadge.textContent = '0';
+        }
+    }
+};
+
+window.setOldInvoicesPeriod = (period) => {
+    currentOldInvoicesPeriod = period;
+    document.querySelectorAll('[data-old-invoices-period]').forEach(pill => {
+        if (pill.getAttribute('data-old-invoices-period') === period) {
+            pill.classList.add('active-old-invoices');
+        } else {
+            pill.classList.remove('active-old-invoices');
+        }
+    });
+
+    const customContainer = document.getElementById('old-invoices-custom-range-container');
+    if (customContainer) {
+        customContainer.style.display = period === 'custom' ? 'flex' : 'none';
+    }
+
+    renderOldInvoicesTable();
+    updateOldInvoicesStats();
+};
+
+function getOldInvoicesPeriodDates() {
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+
+    if (currentOldInvoicesPeriod === 'today') {
+        return { start: today, end: today };
+    }
+    if (currentOldInvoicesPeriod === 'this_week') {
+        const day = now.getDay();
+        const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+        const mon = new Date(now.setDate(diff));
+        return { start: mon.toISOString().split('T')[0], end: today };
+    }
+    if (currentOldInvoicesPeriod === 'this_month') {
+        const start = new Date(now.getFullYear(), now.getMonth(), 1);
+        return { start: start.toISOString().split('T')[0], end: today };
+    }
+    if (currentOldInvoicesPeriod === 'last_month') {
+        const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const lmEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+        return { start: lm.toISOString().split('T')[0], end: lmEnd.toISOString().split('T')[0] };
+    }
+    if (currentOldInvoicesPeriod === 'this_year') {
+        return { start: `${now.getFullYear()}-01-01`, end: today };
+    }
+    if (currentOldInvoicesPeriod === 'custom') {
+        const start = document.getElementById('old-invoices-start-date')?.value || '';
+        const end = document.getElementById('old-invoices-end-date')?.value || '';
+        return { start, end };
+    }
+    return { start: '', end: '' }; // all time
+}
+
+function getFilteredOldInvoices() {
+    let orders = [];
+    try {
+        orders = getAllSalesOrders();
+    } catch (e) {
+        orders = [];
+    }
+
+    const { start, end } = getOldInvoicesPeriodDates();
+    const statusFilter = document.getElementById('old-invoices-filter-status')?.value || '';
+    const searchFilter = (document.getElementById('old-invoices-search-input')?.value || '').toLowerCase().trim();
+
+    return orders.filter(order => {
+        if (start && order.date < start) return false;
+        if (end && order.date > end) return false;
+        if (statusFilter && order.paymentStatus !== statusFilter) return false;
+
+        if (searchFilter) {
+            const orderId = (order.orderId || '').toLowerCase();
+            const cust = (order.customerName || '').toLowerCase();
+            const phone = (order.customerPhone || order.customerWhatsApp || '').toLowerCase();
+            const items = (order.items || []).map(i => (i.itemName || '').toLowerCase()).join(' ');
+            if (!orderId.includes(searchFilter) && !cust.includes(searchFilter) && !phone.includes(searchFilter) && !items.includes(searchFilter)) {
+                return false;
+            }
+        }
+        return true;
+    });
+}
+
+window.renderOldInvoicesTable = () => {
+    const tbody = document.getElementById('old-invoices-tbody');
+    const emptyState = document.getElementById('old-invoices-empty-state');
+    if (!tbody) return;
+
+    const filtered = getFilteredOldInvoices();
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        if (emptyState) emptyState.classList.remove('hidden');
+        return;
+    }
+
+    if (emptyState) emptyState.classList.add('hidden');
+    tbody.innerHTML = '';
+
+    filtered.forEach((order, index) => {
+        const tr = document.createElement('tr');
+        const itemCount = (order.items || []).length;
+        const firstItem = (order.items && order.items[0]?.itemName) || '';
+        const itemsSummary = itemCount > 1 ? `${firstItem} (+${itemCount - 1} more)` : (firstItem || '—');
+        const custName = order.customerName || 'Walk-in Customer';
+        const phone = order.customerPhone || order.customerWhatsApp || '';
+
+        // Check if this order is already saved in Firestore collection 'invoices'
+        const isSavedToCloud = invoicesData.some(inv => inv.invoiceNumber === order.orderId);
+
+        tr.innerHTML = `
+            <td style="text-align: center; color: var(--text-muted); font-size: 0.82rem;">${index + 1}</td>
+            <td>
+                <span style="font-weight: 700; color: #f59e0b; cursor: pointer; display: flex; align-items: center; gap: 5px;" onclick="editOldInvoiceInGenerator('${order.groupKey}')" title="Click to See & Update in Invoice Generator">
+                    ${escapeHtml(order.orderId || '—')}
+                    ${isSavedToCloud ? '<span title="Saved in Cloud Invoices" style="font-size:0.68rem; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981; font-weight:700;"><i class="fa-solid fa-cloud-check"></i> Cloud</span>' : ''}
+                </span>
+            </td>
+            <td style="font-size: 0.85rem; white-space: nowrap;">${formatDateDisplay(order.date)}</td>
+            <td>
+                <div style="font-weight: 600;">${escapeHtml(custName)}</div>
+                ${phone ? `
+                    <div style="margin-top:2px;">
+                        <a href="${formatWhatsAppUrl(phone, `Hello ${custName}, regarding your invoice #${order.orderId} from WWW.ICHOUSE.LK:`)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-chat" style="font-size:0.75rem; padding:2px 7px;">
+                            <i class="fa-brands fa-whatsapp"></i> ${escapeHtml(phone)}
+                        </a>
+                    </div>
+                ` : ''}
+            </td>
+            <td style="max-width: 220px; font-size: 0.85rem;" title="${escapeHtml((order.items || []).map(i => `${i.qty}x ${i.itemName}`).join(', '))}">
+                <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight:500;">${escapeHtml(itemsSummary)}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${itemCount} item${itemCount !== 1 ? 's' : ''} &bull; ${order.totalQty || 0} pcs</div>
+            </td>
+            <td style="text-align: right; font-weight: 700; color: var(--accent-green); white-space: nowrap;">
+                ${formatCurrency(order.totalRevenue || 0)}
+            </td>
+            <td style="text-align: center; white-space: nowrap;">
+                ${getInvoicesPaymentBadge(order.paymentStatus || 'Paid')}
+            </td>
+            <td style="text-align: center;">
+                <div style="display: inline-flex; gap: 5px; align-items: center; flex-wrap: nowrap;">
+                    <button type="button" class="btn btn-sm" onclick="editOldInvoiceInGenerator('${order.groupKey}')" title="Load this invoice into Generator to view, update details, or edit items" style="background: rgba(245,158,11,0.18); color: #f59e0b; border: 1px solid rgba(245,158,11,0.4); padding: 4px 8px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fa-solid fa-pen-to-square"></i> See & Update
+                    </button>
+                    <button type="button" class="btn btn-icon" onclick="openSaleReceiptModal('${order.groupKey}')" title="View Sale Receipt" style="padding: 4px; width: 28px; height: 28px; color: #3b82f6;">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                    <button type="button" class="btn btn-icon" onclick="printOldInvoiceDirect('${order.groupKey}')" title="Print as Official WWW.ICHOUSE.LK Invoice" style="padding: 4px; width: 28px; height: 28px; color: var(--accent-green);">
+                        <i class="fa-solid fa-print"></i>
+                    </button>
+                    <button type="button" class="btn btn-icon" onclick="downloadOldInvoicePDFDirect('${order.groupKey}')" title="Download PDF Invoice" style="padding: 4px; width: 28px; height: 28px; color: #a855f7;">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+};
+
+window.updateOldInvoicesStats = () => {
+    const countEl = document.getElementById('stat-old-invoices-count');
+    const totalEl = document.getElementById('stat-old-invoices-total');
+    const paidEl = document.getElementById('stat-old-invoices-paid');
+    const dueEl = document.getElementById('stat-old-invoices-due');
+    if (!countEl) return;
+
+    const filtered = getFilteredOldInvoices();
+    const totalCount = filtered.length;
+    let totalSum = 0;
+    let paidSum = 0;
+    let dueSum = 0;
+
+    filtered.forEach(order => {
+        const val = parseFloat(order.totalRevenue) || 0;
+        totalSum += val;
+        const status = order.paymentStatus || 'Paid';
+        if (status === 'Paid') {
+            paidSum += val;
+        } else if (status === 'Due' || status === 'Pending' || status === 'COD') {
+            dueSum += val;
+        } else if (status === 'Partial') {
+            paidSum += val * 0.5;
+            dueSum += val * 0.5;
+        }
+    });
+
+    countEl.textContent = totalCount.toLocaleString();
+    totalEl.textContent = formatCurrency(totalSum);
+    paidEl.textContent = formatCurrency(paidSum);
+    dueEl.textContent = formatCurrency(dueSum);
+};
+
+window.editOldInvoiceInGenerator = (groupKey) => {
+    const orders = getAllSalesOrders();
+    const order = orders.find(o => o.groupKey === groupKey || o.orderId === groupKey);
+    if (!order) {
+        alert("Old invoice record not found.");
+        return;
+    }
+
+    // Check if an existing saved invoice document exists in Firestore invoices with this invoiceNumber
+    const existingSaved = invoicesData.find(i => i.invoiceNumber === order.orderId);
+
+    const invoiceObj = {
+        id: existingSaved ? existingSaved.id : null,
+        isOldSaleOrder: true,
+        originalGroupKey: order.groupKey,
+        invoiceNumber: order.orderId,
+        invoiceType: 'INVOICE',
+        date: order.date || (order.timestamp ? order.timestamp.split('T')[0] : new Date().toISOString().split('T')[0]),
+        validUntil: '',
+        paymentStatus: order.paymentStatus || 'Paid',
+        customer: {
+            name: order.customerName || '',
+            phone: order.customerPhone || order.customerWhatsApp || '',
+            addr1: '',
+            addr2: ''
+        },
+        warranty: {
+            period: '',
+            type: 'Standard',
+            terms: order.note || ''
+        },
+        shippingFee: 0,
+        items: (order.items || []).map(i => ({
+            name: i.itemName || 'Item',
+            qty: parseFloat(i.qty) || 1,
+            price: parseFloat(i.unitPrice) || 0,
+            status: 'In Stock'
+        })),
+        grandTotal: order.totalRevenue || 0
+    };
+
+    openInvoiceModal(null, invoiceObj);
+};
+
+window.printOldInvoiceDirect = (groupKey) => {
+    editOldInvoiceInGenerator(groupKey);
+    setTimeout(() => {
+        printInvoice();
+    }, 150);
+};
+
+window.downloadOldInvoicePDFDirect = (groupKey) => {
+    editOldInvoiceInGenerator(groupKey);
+    setTimeout(() => {
+        const downloadBtn = document.getElementById('inv-download-pdf-btn');
+        if (downloadBtn) downloadBtn.click();
+    }, 150);
+};
+
+// ── Picker Modal to Load Old Invoices Directly Inside Generator ──
+window.openLoadOldInvoicePicker = () => {
+    const modal = document.getElementById('load-old-invoice-picker-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    filterOldInvoicePickerList();
+    const searchInput = document.getElementById('picker-old-invoices-search');
+    if (searchInput) {
+        searchInput.value = '';
+        setTimeout(() => searchInput.focus(), 100);
+    }
+};
+
+window.closeLoadOldInvoicePicker = () => {
+    const modal = document.getElementById('load-old-invoice-picker-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+window.filterOldInvoicePickerList = () => {
+    const listEl = document.getElementById('picker-old-invoices-list');
+    if (!listEl) return;
+    const search = (document.getElementById('picker-old-invoices-search')?.value || '').toLowerCase().trim();
+
+    let orders = [];
+    try {
+        orders = getAllSalesOrders();
+    } catch(e) {
+        orders = [];
+    }
+
+    const filtered = orders.filter(order => {
+        if (!search) return true;
+        const id = (order.orderId || '').toLowerCase();
+        const cust = (order.customerName || '').toLowerCase();
+        const phone = (order.customerPhone || order.customerWhatsApp || '').toLowerCase();
+        const items = (order.items || []).map(i => (i.itemName || '').toLowerCase()).join(' ');
+        return id.includes(search) || cust.includes(search) || phone.includes(search) || items.includes(search);
+    });
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-muted); font-size:0.85rem;"><i class="fa-solid fa-circle-info"></i> No matching past invoices found.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = filtered.slice(0, 30).map(order => {
+        const isSaved = invoicesData.some(i => i.invoiceNumber === order.orderId);
+        const cust = order.customerName || 'Walk-in Customer';
+        const itemCount = (order.items || []).length;
+        const firstItem = (order.items && order.items[0]?.itemName) || '';
+        return `
+            <div class="picker-invoice-row" onclick="selectPickerInvoice('${order.groupKey}')" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:8px; cursor:pointer; transition:all 0.15s ease;">
+                <div>
+                    <div style="font-weight:700; color:#f59e0b; font-size:0.92rem; display:flex; align-items:center; gap:6px;">
+                        ${escapeHtml(order.orderId)}
+                        ${isSaved ? '<span style="font-size:0.68rem; padding:1px 5px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10b981;"><i class="fa-solid fa-cloud-check"></i> Cloud</span>' : ''}
+                    </div>
+                    <div style="font-size:0.82rem; color:var(--text-main); margin-top:2px;">
+                        <strong>${escapeHtml(cust)}</strong> ${order.customerPhone ? `&bull; ${escapeHtml(order.customerPhone)}` : ''}
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">
+                        ${formatDateDisplay(order.date)} &bull; ${itemCount} items (${escapeHtml(firstItem)})
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-weight:800; color:var(--accent-green); font-size:1rem;">
+                        ${formatCurrency(order.totalRevenue)}
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--text-muted);">
+                        Status: <strong>${escapeHtml(order.paymentStatus || 'Paid')}</strong>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary" style="margin-top:4px; padding:3px 10px; font-size:0.75rem; background:#d97706; border-color:#d97706;">
+                        <i class="fa-solid fa-arrow-right"></i> Load & Update
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+};
+
+window.selectPickerInvoice = (groupKey) => {
+    closeLoadOldInvoicePicker();
+    editOldInvoiceInGenerator(groupKey);
+};
 
 // ── Bills Photo State ──────────────────────────────────────
 let billPhotos = [];

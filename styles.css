@@ -1092,6 +1092,13 @@ tbody tr:hover {
     box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
 }
 
+.period-pill.active-old-invoices {
+    background: #d97706;
+    color: #ffffff;
+    border-color: #d97706;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+}
+
 .nav-tab-btn.active-bills {
     background: var(--accent-blue) !important;
     color: #ffffff !important;
@@ -1102,6 +1109,47 @@ tbody tr:hover {
     background: var(--accent-blue) !important;
     color: #ffffff !important;
     border-color: var(--accent-blue) !important;
+}
+
+.nav-tab-btn.active-old-invoices {
+    background: #d97706 !important;
+    color: #ffffff !important;
+    border-color: #d97706 !important;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35) !important;
+}
+
+.invoice-subtab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid var(--panel-border);
+    background: var(--subcard-bg);
+    color: var(--text-muted);
+}
+
+.invoice-subtab-btn:hover {
+    color: var(--text-main);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.invoice-subtab-btn.active-saved {
+    background: var(--accent-blue) !important;
+    color: #ffffff !important;
+    border-color: var(--accent-blue) !important;
+    box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35) !important;
+}
+
+.invoice-subtab-btn.active-old {
+    background: #d97706 !important;
+    color: #ffffff !important;
+    border-color: #d97706 !important;
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35) !important;
 }
 
 /* Financial Leaderboard & Analytics */
