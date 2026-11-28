@@ -11397,6 +11397,7 @@ window.renderSalesTable = () => {
                         <button class="btn btn-icon" onclick="openSaleReceiptModal('${order.groupKey}')" title="Print Sale Receipt / Invoice" style="background:rgba(16,185,129,0.15); color:#10b981;">
                             <i class="fa-solid fa-print"></i>
                         </button>
+                        ${order.paymentMethod && order.paymentMethod.toLowerCase().includes('cod') ? `<button class=\"btn btn-icon\" onclick=\"openCodReturnModal('${order.groupKey}')\" title=\"COD Return\" style=\"background:rgba(239,68,68,0.18); color:#ef4444;\"><i class=\"fa-solid fa-rotate-left\"></i></button>` : ``}
                         <button class="btn btn-icon btn-delete" onclick="deleteSaleOrder('${order.groupKey}')" title="Cancel Sale & Restore Stock">
                             <i class="fa-solid fa-trash"></i>
                         </button>
@@ -11408,6 +11409,48 @@ window.renderSalesTable = () => {
 
     tbody.innerHTML = rows.join('');
 };
+
+
+// === AUTO-PAID: COD Pending > 14 days => mark Paid ===
+async function autoPaidCodPendingOrders() {
+    if (!db || !inventoryData || inventoryData.length === 0) return;
+    const now = new Date();
+    const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+    const orders = getAllSalesOrders();
+    for (const order of orders) {
+        const isCod = (order.paymentMethod || '').toLowerCase().includes('cod');
+        const isPending = order.paymentStatus === 'Pending';
+        if (!isCod || !isPending) continue;
+        const orderDate = new Date(order.date);
+        if (isNaN(orderDate.getTime())) continue;
+        if ((now - orderDate) < fourteenDaysMs) continue;
+        const receivedTimestamp = now.toISOString();
+        const receivedDate = receivedTimestamp.split('T')[0];
+        const itemUpdates = new Map();
+        for (const itemRef of order.items) {
+            if (!itemUpdates.has(itemRef.itemId)) itemUpdates.set(itemRef.itemId, []);
+            itemUpdates.get(itemRef.itemId).push(itemRef.saleId);
+        }
+        for (const [itemId, saleIds] of itemUpdates.entries()) {
+            const item = inventoryData.find(i => i.id === itemId);
+            if (!item) continue;
+            const sales = getSales(item);
+            let modified = false;
+            const updatedSales = sales.map(s => {
+                if (saleIds.includes(s.id)) {
+                    modified = true;
+                    return { ...s, paymentStatus: 'Paid', paymentReceivedDate: receivedDate, paymentReceivedTimestamp: receivedTimestamp, note: (s.note ? s.note + ' | ' : '') + 'Auto-paid: COD 14-day rule' };
+                }
+                return s;
+            });
+            if (modified) {
+                try { await updateDoc(doc(db, 'inventory', item.id), { sales: updatedSales }); console.log('Auto-paid Order', order.orderId); }
+                catch(e) { console.error('Auto-paid error:', e); }
+            }
+        }
+    }
+}
+setTimeout(() => { autoPaidCodPendingOrders(); }, 5000);
 
 window.clearSalesFilters = () => {
     const s = document.getElementById('sales-filter-search');
@@ -11617,6 +11660,56 @@ window.handleSavePaymentStatus = async (e) => {
 };
 
 // 8. Delete / Cancel Sale Order (Restores Stock!)
+
+// === COD RETURN: Restock items + Log Rs 425 Fee ===
+window.openCodReturnModal = (groupKey) => {
+    const orders = getAllSalesOrders();
+    const order = orders.find(o => o.groupKey === groupKey);
+    if (!order) return;
+    const itemList = order.items.map(i => '  - ' + i.qty + 'x ' + i.itemName).join('\n');
+    const confirmMsg = 'COD RETURN for Order ' + order.orderId + '\n\nThis will:\n1. Restock all items back to inventory:\n' + itemList + '\n\n2. Log Rs 425.00 COD Return Fee as an expense\n\nProceed?';
+    if (!confirm(confirmMsg)) return;
+    processCodReturn(groupKey);
+};
+
+window.processCodReturn = async (groupKey) => {
+    const orders = getAllSalesOrders();
+    const order = orders.find(o => o.groupKey === groupKey);
+    if (!order) return;
+    try {
+        for (const cartItem of order.items) {
+            const item = inventoryData.find(i => i.id === cartItem.itemId);
+            if (!item) continue;
+            const sales = getSales(item);
+            const updatedSales = sales.map(s => {
+                if (s.id === cartItem.saleId) {
+                    return { ...s, returned: true, returnDate: new Date().toISOString().split('T')[0], paymentStatus: 'Returned', note: (s.note ? s.note + ' | ' : '') + 'COD Returned - stock restored' };
+                }
+                return s;
+            });
+            const newSellQty = Math.max(0, (item.sellQty || 0) - (cartItem.qty || 0));
+            const newRevenue = Math.max(0, (item.totalRevenue || 0) - (cartItem.lineTotal || 0));
+            const totalBuyQty = getBatches(item).reduce((sum, b) => sum + (b.buyQty || 0), 0) || item.buyQty || 0;
+            const availableQty = totalBuyQty - newSellQty;
+            const status = availableQty <= 0 ? 'sold' : (newSellQty > 0 ? 'partial' : 'in_stock');
+            await updateDoc(doc(db, 'inventory', item.id), { sales: updatedSales, sellQty: newSellQty, totalRevenue: newRevenue, status: status });
+        }
+        await addDoc(collection(db, 'expenses'), {
+            category: 'COD Return Fee',
+            title: 'COD Return Fee - Order ' + order.orderId,
+            amount: 425,
+            date: new Date().toISOString().split('T')[0],
+            itemId: '', itemName: '',
+            notes: 'COD return fee for order ' + order.orderId + ' (' + (order.customerName || 'Customer') + ')',
+            timestamp: new Date().toISOString()
+        });
+        alert('COD Return processed for Order ' + order.orderId + '!\n\nItems restocked to inventory.\nRs 425.00 COD Return Fee logged as expense.');
+    } catch (error) {
+        console.error('Error processing COD return:', error);
+        alert('Failed to process COD return: ' + (error.message || 'Unknown error'));
+    }
+};
+
 window.deleteSaleOrder = async (groupKey) => {
     const orders = getAllSalesOrders();
     const order = orders.find(o => o.groupKey === groupKey);
