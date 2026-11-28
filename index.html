@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -582,19 +582,11 @@
                     <div class="form-group" style="text-align: left;">
                         <label for="sell-input-channel"><i class="fa-solid fa-store" style="color: var(--accent-blue);"></i> How to Sell (Sales Channel)</label>
                         <select id="sell-input-channel" required>
-                            <option value="Retail / In-Store">🏪 Retail / In-Store (Direct)</option>
-                            <option value="Online - WhatsApp / Phone">💬 Online - WhatsApp / Phone</option>
-                            <option value="Online - Facebook / Social">📱 Online - Facebook / Social</option>
-                            <option value="Online - Website">🌐 Online - Website (ichouse.lk)</option>
-                            <option value="Daraz">📦 Daraz</option>
-                            <option value="Wholesale">🏢 Wholesale</option>
-                            <option value="Phone Order">📞 Phone Order</option>
-                            <option value="Other">✏️ Other...</option>
+                            <option value="Online - Facebook / Social">📱 Facebook</option>
+                            <option value="Online - Website">🌐 www.ichouse.lk</option>
+                            <option value="Online - WhatsApp / Phone">💬 WhatsApp</option>
+                            <option value="Retail / In-Store">🏪 Direct</option>
                         </select>
-                    </div>
-                    <div class="form-group hidden" id="sell-custom-channel-group" style="text-align: left;">
-                        <label for="sell-custom-channel">Custom Sales Channel</label>
-                        <input type="text" id="sell-custom-channel" placeholder="Enter custom channel">
                     </div>
 
                     <!-- How to Get Payment -->
@@ -603,21 +595,15 @@
                             <label for="sell-input-payment"><i class="fa-solid fa-money-bill-wave" style="color: var(--accent-green);"></i> How to Get Payment</label>
                             <select id="sell-input-payment" required>
                                 <option value="Cash">💵 Cash</option>
-                                <option value="Bank Transfer">🏦 Bank Transfer / Online</option>
-                                <option value="Card Payment">💳 Card (Credit / Debit)</option>
-                                <option value="Cash on Delivery (COD)">📦 Cash on Delivery (COD)</option>
-                                <option value="Credit / Pay Later">⏳ Credit / Pay Later</option>
-                                <option value="Cheque">📝 Cheque</option>
-                                <option value="Other">✏️ Other...</option>
+                                <option value="Cash on Delivery (COD)">📦 COD</option>
+                                <option value="Bank Transfer">🏦 Bank</option>
                             </select>
                         </div>
                         <div class="form-group" style="text-align: left;">
                             <label for="sell-payment-status"><i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i> Payment Status</label>
                             <select id="sell-payment-status">
-                                <option value="Paid">✅ Paid (Completed)</option>
-                                <option value="Pending">⏳ Pending / To Collect</option>
-                                <option value="Partial">🔄 Partial Payment</option>
-                                <option value="Due">⚠️ Credit / Due</option>
+                                <option value="Paid">✅ Paid</option>
+                                <option value="Pending">⏳ Pending</option>
                             </select>
                         </div>
                     </div>
@@ -630,16 +616,10 @@
                     <div class="form-group" style="text-align: left;">
                         <label for="sell-input-delivery"><i class="fa-solid fa-truck-fast" style="color: var(--accent-purple);"></i> How to Deliver</label>
                         <select id="sell-input-delivery" required>
-                            <option value="Hand Delivery / Pickup">🤝 Hand Delivery / Store Pickup</option>
-                            <option value="Courier Service">🚚 Courier (DOMEX / Prompt / Koombiyo / Pronto)</option>
-                            <option value="Postal Service">📮 Postal Service (Register Post)</option>
-                            <option value="Delivery Rider">🛵 Delivery Rider / Transport</option>
-                            <option value="Other">✏️ Other...</option>
+                            <option value="Courier Service">🚚 Courier (Royal Express)</option>
+                            <option value="Hand Delivery / Pickup">🏪 Store Pickup</option>
+                            <option value="Delivery Rider">🛵 I Deliver</option>
                         </select>
-                    </div>
-                    <div class="form-group hidden" id="sell-custom-delivery-group" style="text-align: left;">
-                        <label for="sell-custom-delivery">Custom Delivery Method</label>
-                        <input type="text" id="sell-custom-delivery" placeholder="Enter custom delivery method">
                     </div>
 
                     <!-- Delivery / Payment Note (Optional) -->
@@ -791,10 +771,8 @@
                     <div class="form-group" style="text-align: left;">
                         <label for="psm-status"><i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i> Payment Status</label>
                         <select id="psm-status" required style="width: 100%;">
-                            <option value="Paid">✅ Paid (Payment Received / Settled)</option>
-                            <option value="Pending">⏳ Pending (Not Received Yet)</option>
-                            <option value="Partial">🔄 Partial Payment</option>
-                            <option value="Due">⚠️ Credit / Due</option>
+                            <option value="Paid">✅ Paid</option>
+                            <option value="Pending">⏳ Pending</option>
                         </select>
                     </div>
 
@@ -810,9 +788,8 @@
                         <select id="psm-payment-method" style="width: 100%;">
                             <option value="keep">Keep Current (<span id="psm-current-method">Current</span>)</option>
                             <option value="Cash">💵 Cash</option>
-                            <option value="Bank Transfer">🏦 Bank Transfer / Online Remittance</option>
-                            <option value="Card Payment">💳 Card Payment</option>
-                            <option value="Cash on Delivery (COD)">📦 Cash on Delivery (COD)</option>
+                            <option value="Cash on Delivery (COD)">📦 COD</option>
+                            <option value="Bank Transfer">🏦 Bank</option>
                         </select>
                     </div>
 
@@ -2576,19 +2553,11 @@
                                 <div class="form-group" style="text-align: left;">
                                     <label for="pos-sale-channel"><i class="fa-solid fa-store" style="color: var(--accent-blue);"></i> How to Sell (Channel)</label>
                                     <select id="pos-sale-channel" required>
-                                        <option value="Retail / In-Store">🏪 Retail / In-Store (Direct)</option>
-                                        <option value="Online - WhatsApp / Phone">💬 Online - WhatsApp / Phone</option>
-                                        <option value="Online - Facebook / Social">📱 Online - Facebook / Social</option>
-                                        <option value="Online - Website">🌐 Online - Website (ichouse.lk)</option>
-                                        <option value="Daraz">📦 Daraz</option>
-                                        <option value="Wholesale">🏢 Wholesale</option>
-                                        <option value="Phone Order">📞 Phone Order</option>
-                                        <option value="Other">✏️ Other...</option>
+                                        <option value="Online - Facebook / Social">📱 Facebook</option>
+                                        <option value="Online - Website">🌐 www.ichouse.lk</option>
+                                        <option value="Online - WhatsApp / Phone">💬 WhatsApp</option>
+                                        <option value="Retail / In-Store">🏪 Direct</option>
                                     </select>
-                                </div>
-                                <div class="form-group hidden" id="pos-custom-channel-wrap" style="text-align: left;">
-                                    <label for="pos-custom-channel">Custom Sales Channel</label>
-                                    <input type="text" id="pos-custom-channel" placeholder="Enter custom channel name">
                                 </div>
 
                                 <div class="form-row">
@@ -2597,22 +2566,16 @@
                                         <label for="pos-sale-payment"><i class="fa-solid fa-money-bill-wave" style="color: var(--accent-green);"></i> How to Get Payment</label>
                                         <select id="pos-sale-payment" required>
                                             <option value="Cash">💵 Cash</option>
-                                            <option value="Bank Transfer">🏦 Bank Transfer / Online</option>
-                                            <option value="Card Payment">💳 Card (Credit / Debit)</option>
-                                            <option value="Cash on Delivery (COD)">📦 Cash on Delivery (COD)</option>
-                                            <option value="Credit / Pay Later">⏳ Credit / Pay Later</option>
-                                            <option value="Cheque">📝 Cheque</option>
-                                            <option value="Other">✏️ Other...</option>
+                                            <option value="Cash on Delivery (COD)">📦 COD</option>
+                                            <option value="Bank Transfer">🏦 Bank</option>
                                         </select>
                                     </div>
                                     <!-- Payment Status -->
                                     <div class="form-group" style="text-align: left;">
                                         <label for="pos-payment-status"><i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i> Payment Status</label>
                                         <select id="pos-payment-status">
-                                            <option value="Paid">✅ Paid (Completed)</option>
-                                            <option value="Pending">⏳ Pending / To Collect</option>
-                                            <option value="Partial">🔄 Partial Payment</option>
-                                            <option value="Due">⚠️ Credit / Due</option>
+                                            <option value="Paid">✅ Paid</option>
+                                            <option value="Pending">⏳ Pending</option>
                                         </select>
                                     </div>
                                 </div>
@@ -2626,11 +2589,9 @@
                                     <div class="form-group" style="text-align: left;">
                                         <label for="pos-sale-delivery"><i class="fa-solid fa-truck-fast" style="color: var(--accent-purple);"></i> How to Deliver</label>
                                         <select id="pos-sale-delivery" required>
-                                            <option value="Hand Delivery / Pickup">🤝 Hand Delivery / Store Pickup</option>
-                                            <option value="Courier Service">🚚 Courier (DOMEX / Prompt / Koombiyo / Pronto)</option>
-                                            <option value="Postal Service">📮 Postal Service (Register Post)</option>
-                                            <option value="Delivery Rider">🛵 Delivery Rider / Transport</option>
-                                            <option value="Other">✏️ Other...</option>
+                                            <option value="Courier Service">🚚 Courier (Royal Express)</option>
+                                            <option value="Hand Delivery / Pickup">🏪 Store Pickup</option>
+                                            <option value="Delivery Rider">🛵 I Deliver</option>
                                         </select>
                                     </div>
                                     <!-- Courier Tracking / Ref -->
@@ -2688,12 +2649,8 @@
                                 <select id="sales-filter-payment" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Payment Methods</option>
                                     <option value="Cash">💵 Cash</option>
-                                    <option value="Bank Transfer">🏦 Bank Transfer</option>
-                                    <option value="Card Payment">💳 Card Payment</option>
-                                    <option value="Cash on Delivery (COD)">📦 Cash on Delivery (COD)</option>
-                                    <option value="Credit / Pay Later">⏳ Credit / Pay Later</option>
-                                    <option value="Cheque">📝 Cheque</option>
-                                    <option value="Other">✏️ Other</option>
+                                    <option value="Cash on Delivery (COD)">📦 COD</option>
+                                    <option value="Bank Transfer">🏦 Bank</option>
                                 </select>
                             </div>
 
@@ -2701,10 +2658,8 @@
                             <div>
                                 <select id="sales-filter-status" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Payment Statuses</option>
-                                    <option value="Pending">⏳ Pending Payment</option>
-                                    <option value="Paid">✅ Paid (Received)</option>
-                                    <option value="Due">⚠️ Due / Credit</option>
-                                    <option value="Partial">🔄 Partial Payment</option>
+                                    <option value="Paid">✅ Paid</option>
+                                    <option value="Pending">⏳ Pending</option>
                                 </select>
                             </div>
 
@@ -2712,13 +2667,10 @@
                             <div>
                                 <select id="sales-filter-channel" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Sales Channels</option>
-                                    <option value="Retail / In-Store">🏪 Retail / In-Store</option>
-                                    <option value="Online - WhatsApp / Phone">💬 WhatsApp / Phone</option>
-                                    <option value="Online - Facebook / Social">📱 Facebook / Social</option>
-                                    <option value="Online - Website">🌐 Website (ichouse.lk)</option>
-                                    <option value="Daraz">📦 Daraz</option>
-                                    <option value="Wholesale">🏢 Wholesale</option>
-                                    <option value="Phone Order">📞 Phone Order</option>
+                                    <option value="Online - Facebook / Social">📱 Facebook</option>
+                                    <option value="Online - Website">🌐 www.ichouse.lk</option>
+                                    <option value="Online - WhatsApp / Phone">💬 WhatsApp</option>
+                                    <option value="Retail / In-Store">🏪 Direct</option>
                                 </select>
                             </div>
 
@@ -4274,7 +4226,7 @@ window.openSellModal = (id, name, availableQty, currentSellQty, currentRevenue, 
 
     // Reset Sales Channel
     const channelSelect = document.getElementById('sell-input-channel');
-    if (channelSelect) channelSelect.value = "Retail / In-Store";
+    if (channelSelect) channelSelect.value = "Online - Facebook / Social";
     const customChannelGroup = document.getElementById('sell-custom-channel-group');
     if (customChannelGroup) {
         customChannelGroup.classList.add('hidden');
@@ -4296,7 +4248,7 @@ window.openSellModal = (id, name, availableQty, currentSellQty, currentRevenue, 
 
     // Reset Delivery Method
     const deliverySelect = document.getElementById('sell-input-delivery');
-    if (deliverySelect) deliverySelect.value = "Hand Delivery / Pickup";
+    if (deliverySelect) deliverySelect.value = "Courier Service";
     const customDeliveryGroup = document.getElementById('sell-custom-delivery-group');
     if (customDeliveryGroup) {
         customDeliveryGroup.classList.add('hidden');
@@ -4376,9 +4328,7 @@ if (sellPaymentSelect && sellCustomPaymentGroup) {
         if (statusEl) {
             if (e.target.value === 'Cash on Delivery (COD)') {
                 statusEl.value = 'Pending';
-            } else if (e.target.value === 'Credit / Pay Later') {
-                statusEl.value = 'Due';
-            } else if (e.target.value === 'Cash' || e.target.value === 'Bank Transfer' || e.target.value === 'Card Payment') {
+            } else {
                 statusEl.value = 'Paid';
             }
         }
@@ -12378,9 +12328,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (statusEl) {
                 if (e.target.value === 'Cash on Delivery (COD)') {
                     statusEl.value = 'Pending';
-                } else if (e.target.value === 'Credit / Pay Later') {
-                    statusEl.value = 'Due';
-                } else if (e.target.value === 'Cash' || e.target.value === 'Bank Transfer' || e.target.value === 'Card Payment') {
+                } else {
                     statusEl.value = 'Paid';
                 }
             }
