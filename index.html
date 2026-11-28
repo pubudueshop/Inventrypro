@@ -534,15 +534,6 @@
                 <h2 style="color: var(--accent-green); justify-content: center;"><i class="fa-solid fa-cash-register"></i> Sell Item</h2>
                 <p id="sell-modal-item-name" style="margin-bottom: 12px; font-weight: 600; font-size: 1.1rem;"></p>
                 <div id="sell-modal-photo-container" style="display: none; justify-content: center; margin-bottom: 15px;"></div>
-                
-                <!-- Quick Courier Slip Autofill for Sell Modal -->
-                <div style="margin-bottom: 14px;">
-                    <button type="button" class="btn btn-secondary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.84rem; background: rgba(59,130,246,0.12); color: var(--accent-blue); border: 1px dashed rgba(59,130,246,0.4); padding: 8px;" onclick="document.getElementById('sell-modal-slip-input').click()">
-                        <i class="fa-solid fa-truck-fast"></i> Auto-fill Details from Courier Slip
-                    </button>
-                    <input type="file" id="sell-modal-slip-input" accept="image/*,application/pdf" style="display: none;" onchange="handleSellModalSlipFile(event)">
-                    <div id="sell-modal-slip-status" style="display: none; font-size: 0.78rem; margin-top: 6px; text-align: center; color: #10b981;"></div>
-                </div>
 
                 <form id="sell-form">
                     <input type="hidden" id="sell-item-id">
@@ -667,39 +658,6 @@
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
-
-        <!-- 🔍 Courier Slip Zoom / OCR Inspector Modal -->
-        <div id="courier-slip-inspector-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 780px; width: 95%; max-height: 90vh; overflow-y: auto;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--panel-border); padding-bottom: 10px;">
-                    <h3 style="margin: 0; color: var(--accent-blue); display: flex; align-items: center; gap: 8px;">
-                        <i class="fa-solid fa-receipt"></i> Courier Slip & OCR Inspector
-                    </h3>
-                    <button type="button" class="btn btn-icon" onclick="closeSlipInspectorModal()" title="Close">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;" class="slip-inspector-grid">
-                    <div>
-                        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
-                            <i class="fa-solid fa-image"></i> Uploaded Slip
-                        </h4>
-                        <div style="background: var(--subcard-bg); border-radius: 8px; padding: 6px; text-align: center; max-height: 420px; overflow: auto; border: 1px solid var(--panel-border);">
-                            <img id="inspector-slip-img" src="" alt="Slip Preview" style="max-width: 100%; border-radius: 6px; display: inline-block;">
-                        </div>
-                    </div>
-                    <div>
-                        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
-                            <i class="fa-solid fa-file-lines"></i> Extracted Raw OCR Text
-                        </h4>
-                        <textarea id="inspector-raw-ocr-text" readonly style="width: 100%; height: 380px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 8px; color: var(--text-main); font-family: monospace; font-size: 0.78rem; padding: 10px; resize: none;"></textarea>
-                    </div>
-                </div>
-                <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px;">
-                    <button type="button" class="btn btn-secondary" onclick="closeSlipInspectorModal()">Close</button>
-                </div>
             </div>
         </div>
 
@@ -1567,9 +1525,6 @@
                 <a href="https://www.ichouse.lk" target="_blank" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none; margin-left: 36px; transition: var(--transition);" onmouseover="this.style.color='var(--accent-blue)'" onmouseout="this.style.color='var(--text-muted)'">www.ichouse.lk</a>
             </div>
             <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
-                <button id="header-courier-scan-btn" class="btn" style="background: linear-gradient(135deg, #10b981, #059669); color: white; display: inline-flex; align-items: center; gap: 7px; font-weight: 600;" onclick="switchMainTab('sales'); setTimeout(() => { const el = document.getElementById('pos-courier-scan-box'); if (el) { el.scrollIntoView({ behavior: 'smooth' }); document.getElementById('pos-slip-dropzone')?.click(); } }, 150);" title="Auto-fill sale order by scanning courier waybill slip">
-                    <i class="fa-solid fa-truck-fast"></i> Scan Courier Slip
-                </button>
                 <button id="open-invoice-btn" class="btn btn-primary" style="background-color: var(--accent-blue);">
                     <i class="fa-solid fa-file-invoice"></i> Generate Invoice
                 </button>
@@ -2475,148 +2430,6 @@
                         <span style="font-size: 0.82rem; color: var(--text-muted); background: var(--subcard-bg); padding: 4px 10px; border-radius: 8px; border: 1px solid var(--panel-border);">
                             <i class="fa-solid fa-circle-info" style="color: var(--accent-blue);"></i> Add items to the cart, choose payment method, and complete order
                         </span>
-                    </div>
-
-                    <!-- 📦 Smart Courier Slip Scanner Box (Auto-fill Sale Details) -->
-                    <div id="pos-courier-scan-box" class="courier-scan-container">
-                        <div class="courier-scan-header">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div class="courier-header-icon"><i class="fa-solid fa-truck-fast"></i></div>
-                                <div>
-                                    <h3 style="margin: 0; font-size: 1.02rem; color: var(--text-main); font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                                        Auto-Fill Sale from Courier Slip
-                                        <span class="courier-badge-pill"><i class="fa-solid fa-wand-magic-sparkles"></i> AI OCR</span>
-                                    </h3>
-                                    <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted);">
-                                        Upload slip image or PDF (DOMEX, Koombiyo, Prompt, Pronto, Certis, Speed Post) &mdash; fills customer, phone, address, tracking # & COD!
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="courier-header-actions">
-                                <button type="button" class="btn btn-secondary btn-sm" id="btn-paste-courier-slip" title="Paste image from clipboard (Ctrl+V)" onclick="triggerSlipPasteFromClipboard()">
-                                    <i class="fa-regular fa-clipboard"></i> Paste (Ctrl+V)
-                                </button>
-                                <button type="button" class="btn btn-secondary btn-sm" id="btn-camera-courier-slip" title="Take photo with camera" onclick="triggerSlipCameraCapture()">
-                                    <i class="fa-solid fa-camera"></i> Camera
-                                </button>
-                                <button type="button" class="btn btn-primary btn-sm" id="btn-browse-courier-slip" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="document.getElementById('pos-slip-file-input').click()">
-                                    <i class="fa-solid fa-file-arrow-up"></i> Upload Slip
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Dropzone Area -->
-                        <div id="pos-slip-dropzone" class="courier-dropzone" onclick="document.getElementById('pos-slip-file-input').click()">
-                            <input type="file" id="pos-slip-file-input" accept="image/*,application/pdf" style="display: none;" onchange="handleCourierSlipFileSelect(event)">
-                            <input type="file" id="pos-slip-camera-input" accept="image/*" capture="environment" style="display: none;" onchange="handleCourierSlipFileSelect(event)">
-                            
-                            <div class="courier-dropzone-inner">
-                                <div class="dropzone-icon-ring">
-                                    <i class="fa-solid fa-receipt"></i>
-                                </div>
-                                <div class="dropzone-text-wrap">
-                                    <p class="dropzone-main-text">
-                                        <strong>Click to upload courier slip</strong> or drag & drop here
-                                    </p>
-                                    <p class="dropzone-sub-text">
-                                        Supports JPG, PNG, WEBP, PDF &bull; Or press <kbd>Ctrl+V</kbd> to paste slip screenshot
-                                    </p>
-                                </div>
-                                <div class="courier-logos-strip">
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-truck"></i> DOMEX</span>
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-truck"></i> Koombiyo</span>
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-truck"></i> Prompt Xpress</span>
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-truck"></i> Pronto</span>
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-truck"></i> Certis</span>
-                                    <span class="courier-pill-chip"><i class="fa-solid fa-envelope"></i> SL Post</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- OCR Progress Indicator (Hidden by default) -->
-                        <div id="pos-slip-progress" class="courier-progress-wrap" style="display: none;">
-                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <i class="fa-solid fa-spinner fa-spin" style="color: var(--accent-blue); font-size: 1.1rem;"></i>
-                                    <span id="pos-slip-progress-status" style="font-size: 0.86rem; font-weight: 600; color: var(--text-main);">Scanning courier slip...</span>
-                                </div>
-                                <span id="pos-slip-progress-pct" style="font-size: 0.82rem; font-weight: 700; color: var(--accent-blue);">0%</span>
-                            </div>
-                            <div class="courier-progress-bar-bg">
-                                <div id="pos-slip-progress-fill" class="courier-progress-bar-fill" style="width: 0%;"></div>
-                            </div>
-                            <p style="font-size: 0.75rem; color: var(--text-muted); margin: 6px 0 0 0;">
-                                Running high-accuracy client-side OCR & parsing Sri Lankan waybill details...
-                            </p>
-                        </div>
-
-                        <!-- Extracted Slip Results Card (Hidden by default) -->
-                        <div id="pos-slip-result" class="courier-result-container" style="display: none;">
-                            <div class="courier-result-alert">
-                                <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 1.15rem; flex-shrink: 0;"></i>
-                                <div style="flex: 1;">
-                                    <strong>Details Auto-Filled!</strong> Courier, customer & tracking info populated into the sale form below.
-                                </div>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="clearExtractedSlipData()" style="padding: 3px 8px; font-size: 0.75rem;" title="Reset / Clear">
-                                    <i class="fa-solid fa-xmark"></i> Clear
-                                </button>
-                            </div>
-
-                            <div class="courier-result-grid">
-                                <!-- Thumbnail -->
-                                <div class="courier-thumb-col">
-                                    <div class="courier-thumb-frame" id="courier-thumb-frame" onclick="openSlipImagePreviewModal()" title="Click to view full slip">
-                                        <img id="pos-slip-preview-img" src="" alt="Courier Slip">
-                                        <div class="courier-thumb-overlay"><i class="fa-solid fa-magnifying-glass-plus"></i> View</div>
-                                    </div>
-                                    <button type="button" class="btn btn-secondary" style="width: 100%; margin-top: 6px; font-size: 0.72rem; padding: 4px;" onclick="openSlipImagePreviewModal()">
-                                        <i class="fa-solid fa-expand"></i> View Slip
-                                    </button>
-                                </div>
-
-                                <!-- Field Cards -->
-                                <div class="courier-fields-grid">
-                                    <div class="courier-field-chip">
-                                        <span class="cf-label"><i class="fa-solid fa-truck"></i> Courier Service</span>
-                                        <span class="cf-val" id="res-slip-courier">-</span>
-                                    </div>
-                                    <div class="courier-field-chip">
-                                        <span class="cf-label"><i class="fa-solid fa-barcode"></i> Tracking / Waybill #</span>
-                                        <span class="cf-val" id="res-slip-tracking" style="color: var(--accent-orange); font-family: monospace; font-weight: 700;">-</span>
-                                    </div>
-                                    <div class="courier-field-chip">
-                                        <span class="cf-label"><i class="fa-solid fa-user"></i> Customer Name</span>
-                                        <span class="cf-val" id="res-slip-name">-</span>
-                                    </div>
-                                    <div class="courier-field-chip">
-                                        <span class="cf-label"><i class="fa-solid fa-phone"></i> Phone / WhatsApp</span>
-                                        <span class="cf-val" id="res-slip-phone">-</span>
-                                    </div>
-                                    <div class="courier-field-chip cf-full">
-                                        <span class="cf-label"><i class="fa-solid fa-location-dot"></i> Delivery Address & Note</span>
-                                        <span class="cf-val" id="res-slip-address">-</span>
-                                    </div>
-                                    <div class="courier-field-chip" id="res-slip-cod-chip" style="display: none;">
-                                        <span class="cf-label"><i class="fa-solid fa-hand-holding-dollar"></i> COD Amount</span>
-                                        <span class="cf-val" id="res-slip-cod" style="color: #10b981; font-weight: 800;">-</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="courier-result-actions">
-                                <div style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #34d399;">
-                                    <i class="fa-solid fa-circle-arrow-down"></i> Now select product & qty on the left, then click <strong>Complete Sale & Save</strong>
-                                </div>
-                                <div style="display: flex; gap: 8px;">
-                                    <button type="button" class="btn btn-secondary btn-sm" onclick="openRawOcrModal()" style="font-size: 0.78rem;">
-                                        <i class="fa-solid fa-file-lines"></i> View Raw OCR
-                                    </button>
-                                    <button type="button" class="btn btn-secondary btn-sm" onclick="reopenSlipDropzone()" style="font-size: 0.78rem;">
-                                        <i class="fa-solid fa-rotate-right"></i> Scan Another Slip
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <div class="pos-grid">
@@ -4528,9 +4341,6 @@ window.closeSellModal = () => {
     if (customPaymentGroup) customPaymentGroup.classList.add('hidden');
     const customDeliveryGroup = document.getElementById('sell-custom-delivery-group');
     if (customDeliveryGroup) customDeliveryGroup.classList.add('hidden');
-    if (typeof lastUploadedSellModalSlipUrl !== 'undefined') lastUploadedSellModalSlipUrl = null;
-    const slipStatus = document.getElementById('sell-modal-slip-status');
-    if (slipStatus) slipStatus.style.display = 'none';
 };
 
 // Toggle custom input fields for Sell Modal
@@ -4634,24 +4444,6 @@ sellForm.addEventListener('submit', async (e) => {
 
     const note = document.getElementById('sell-input-note') ? document.getElementById('sell-input-note').value.trim() : '';
 
-    let singleSaleSlipUrl = '';
-    const rawSellSlipUrl = (typeof lastUploadedSellModalSlipUrl !== 'undefined' && lastUploadedSellModalSlipUrl) ? lastUploadedSellModalSlipUrl : '';
-    if (rawSellSlipUrl) {
-        try {
-            const img = await loadImage(rawSellSlipUrl);
-            const canvas = document.createElement('canvas');
-            const maxDim = 900;
-            const scale = Math.min(1, maxDim / Math.max(img.width || 800, img.height || 600));
-            canvas.width = Math.round((img.width || 800) * scale);
-            canvas.height = Math.round((img.height || 600) * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            singleSaleSlipUrl = canvas.toDataURL('image/jpeg', 0.72);
-        } catch (e) {
-            singleSaleSlipUrl = rawSellSlipUrl;
-        }
-    }
-
     const item = inventoryData.find(i => i.id === id);
     const existingSales = getSales(item);
     const newSale = {
@@ -4669,7 +4461,7 @@ sellForm.addEventListener('submit', async (e) => {
         deliveryMethod: delivery,
         note: note,
         timestamp: new Date().toISOString(),
-        shippingLabelUrl: singleSaleSlipUrl || ''
+        shippingLabelUrl: ''
     };
     const updatedSales = [...existingSales, newSale];
 
@@ -11233,26 +11025,6 @@ async function completeSaleOrder() {
     const orderId = 'ORD-' + saleDate.replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
     const grandTotal = saleCart.reduce((s, c) => s + c.lineTotal, 0);
 
-    // Compress and prepare shipping label to save with order if one was scanned/uploaded
-    let savedShippingLabelUrl = '';
-    const rawSlipUrl = (typeof lastUploadedSlipDataUrl !== 'undefined' && lastUploadedSlipDataUrl) || (typeof currentExtractedSlip !== 'undefined' && currentExtractedSlip?.previewUrl);
-    if (rawSlipUrl) {
-        try {
-            const img = await loadImage(rawSlipUrl);
-            const canvas = document.createElement('canvas');
-            const maxDim = 900;
-            const scale = Math.min(1, maxDim / Math.max(img.width || 800, img.height || 600));
-            canvas.width = Math.round((img.width || 800) * scale);
-            canvas.height = Math.round((img.height || 600) * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            savedShippingLabelUrl = canvas.toDataURL('image/jpeg', 0.72);
-        } catch (e) {
-            console.warn('Could not compress shipping label, saving raw preview:', e);
-            savedShippingLabelUrl = rawSlipUrl;
-        }
-    }
-
     try {
         for (const cartItem of saleCart) {
             const item = inventoryData.find(i => i.id === cartItem.itemId);
@@ -11276,7 +11048,7 @@ async function completeSaleOrder() {
                 trackingNo: trackingNo,
                 note: note,
                 timestamp: orderTimestamp,
-                shippingLabelUrl: savedShippingLabelUrl || ''
+                shippingLabelUrl: ''
             };
 
             const updatedSales = [...existingSales, newSaleObj];
@@ -11305,10 +11077,6 @@ async function completeSaleOrder() {
         if (document.getElementById('pos-payment-status')) document.getElementById('pos-payment-status').value = 'Paid';
         if (document.getElementById('pos-custom-payment-wrap')) document.getElementById('pos-custom-payment-wrap').classList.add('hidden');
         if (document.getElementById('pos-custom-payment')) document.getElementById('pos-custom-payment').value = '';
-
-        if (typeof window.clearExtractedSlipData === 'function') {
-            window.clearExtractedSlipData(true);
-        }
 
         openSaleReceiptModal(orderId);
 
@@ -12235,24 +12003,10 @@ window.exportSalesPDF = () => {
 };
 
 // =========================================================
-// 🚚 Smart Courier Slip Scanner, AI OCR & Sri Lankan Waybill Parser
+// 📦 Saved Shipping Label / Courier Slip Helper Utilities
 // =========================================================
 
-let currentExtractedSlip = null;
-let lastUploadedSlipDataUrl = null;
-let lastUploadedSellModalSlipUrl = null;
 let currentModalOrderKey = null;
-
-// Visual pulse animation on populated input fields
-function flashField(el) {
-    if (!el) return;
-    el.classList.remove('field-pulsed');
-    void el.offsetWidth; // trigger reflow
-    el.classList.add('field-pulsed');
-    setTimeout(() => {
-        if (el) el.classList.remove('field-pulsed');
-    }, 1600);
-}
 
 // Convert File to Base64 Data URL
 function readFileAsDataURL(file) {
@@ -12385,573 +12139,6 @@ async function extractTextAndPreviewFromPDF(file, onProgress) {
         previewDataUrl: firstPageCanvasDataUrl
     };
 }
-
-// Sri Lankan Courier Waybill Text Parser
-function parseCourierSlipText(rawText) {
-    if (!rawText) rawText = '';
-    const text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-
-    const result = {
-        courier: '',
-        trackingNo: '',
-        customerName: '',
-        customerPhone: '',
-        customerWhatsApp: '',
-        customerAddress: '',
-        codAmount: null,
-        date: '',
-        rawText: text
-    };
-
-    const lower = text.toLowerCase();
-
-    // 1. Detect Courier Company
-    if (lower.includes('domex') || lower.includes('domexe-logistics') || lower.includes('dx')) {
-        result.courier = 'DOMEX Courier';
-    } else if (lower.includes('koombiyo')) {
-        result.courier = 'Koombiyo Delivery';
-    } else if (lower.includes('prompt xpress') || lower.includes('promptxpress') || (lower.includes('prompt') && lower.includes('awb'))) {
-        result.courier = 'Prompt Xpress';
-    } else if (lower.includes('pronto')) {
-        result.courier = 'Pronto Lanka';
-    } else if (lower.includes('certis')) {
-        result.courier = 'Certis Lanka';
-    } else if (lower.includes('trans express') || lower.includes('transmex')) {
-        result.courier = 'Trans Express';
-    } else if (lower.includes('fardar')) {
-        result.courier = 'Fardar Express';
-    } else if (lower.includes('citypak')) {
-        result.courier = 'Citypak';
-    } else if (lower.includes('sl post') || lower.includes('speed post') || lower.includes('postal')) {
-        result.courier = 'SL Post / Speed Post';
-    } else if (lower.includes('dhl')) {
-        result.courier = 'DHL';
-    } else if (lower.includes('daraz')) {
-        result.courier = 'Daraz Express';
-    }
-
-    // 2. Tracking / Waybill Number
-    const trackingPatterns = [
-        /\b(DX[- ]?\d{6,12})\b/i,
-        /\b(KMB[- ]?\d{5,12})\b/i,
-        /\b(PRN[- ]?\d{5,12})\b/i,
-        /\b(PX[- ]?\d{6,12})\b/i,
-        /(?:AWB|Airway\s*Bill|Waybill(?:\s*No)?|Tracking(?:\s*No)?|Ref(?:\s*No)?|Barcode|Order\s*ID)[:#.\s]+([A-Z0-9\-\/]{5,24})/i,
-        /\b([A-Z]{2,4}[- ]?\d{6,12})\b/
-    ];
-    for (const pat of trackingPatterns) {
-        const m = text.match(pat);
-        if (m && m[1]) {
-            result.trackingNo = m[1].replace(/\s+/g, '').toUpperCase();
-            break;
-        }
-    }
-    if (!result.trackingNo) {
-        const digitMatch = text.match(/\b(\d{8,14})\b/);
-        if (digitMatch) {
-            result.trackingNo = digitMatch[1];
-        }
-    }
-
-    // 3. Customer Phone & WhatsApp (Sri Lanka 07x xxx xxxx / +947x xxx xxxx)
-    const phoneRegex = /(?:(?:\+94|0094|94)[-.\s]?)?\(?0?(7[01245678][0-9])\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})\b/g;
-    const landlineRegex = /(?:(?:\+94|0094|94)[-.\s]?)?\(?0?([1-9][0-9])\)?[-.\s]?([0-9]{3})[-.\s]?([0-9]{4})\b/g;
-
-    let receiverPhone = null;
-    let senderPhone = null;
-    let fallbackPhones = [];
-
-    lines.forEach(line => {
-        const lineLower = line.toLowerCase();
-        let match;
-        const linePhones = [];
-        const regexClone = new RegExp(phoneRegex);
-        while ((match = regexClone.exec(line)) !== null) {
-            linePhones.push('0' + match[1] + match[2] + match[3]);
-        }
-        if (linePhones.length === 0) {
-            const landlineClone = new RegExp(landlineRegex);
-            while ((match = landlineClone.exec(line)) !== null) {
-                linePhones.push('0' + match[1] + match[2] + match[3]);
-            }
-        }
-
-        if (linePhones.length > 0) {
-            if (lineLower.includes('receiver') || lineLower.includes('consignee') || lineLower.includes('to:') || lineLower.includes('deliver') || lineLower.includes('customer') || lineLower.includes('recipient')) {
-                if (!receiverPhone) receiverPhone = linePhones[0];
-            } else if (lineLower.includes('sender') || lineLower.includes('shipper') || lineLower.includes('from:') || lineLower.includes('merchant')) {
-                if (!senderPhone) senderPhone = linePhones[0];
-            } else {
-                fallbackPhones.push(...linePhones);
-            }
-        }
-    });
-
-    if (receiverPhone) {
-        result.customerPhone = receiverPhone;
-    } else if (fallbackPhones.length > 0) {
-        const nonSender = fallbackPhones.find(p => p !== senderPhone);
-        result.customerPhone = nonSender || fallbackPhones[0];
-    } else if (senderPhone) {
-        result.customerPhone = senderPhone;
-    }
-
-    if (result.customerPhone) {
-        if (result.customerPhone.length === 10) {
-            result.customerPhone = result.customerPhone.slice(0, 3) + ' ' + result.customerPhone.slice(3, 6) + ' ' + result.customerPhone.slice(6);
-        }
-        result.customerWhatsApp = result.customerPhone;
-    }
-
-    // 4. Customer Name
-    const nameKeywords = [
-        /(?:Consignee(?:\s*Name)?|Receiver(?:\s*Name)?|Deliver\s*To|Recipient|Customer(?:\s*Name)?)[:\-\s]+([^\n\r,;|]{2,45})/i,
-        /(?:To)[:\-\s]+([A-Za-z\s.]{2,40})/i,
-        /(?:Name)[:\-\s]+([A-Za-z\s.]{2,40})/i
-    ];
-    for (const pat of nameKeywords) {
-        const m = text.match(pat);
-        if (m && m[1]) {
-            let candidate = m[1].trim();
-            candidate = candidate.replace(/^(?:Name|Customer|Receiver|Consignee)[:\s\-]+/i, '').trim();
-            candidate = candidate.replace(/^(Mr|Mrs|Ms|Miss|Dr|Rev)\.?\s+/i, '').trim();
-            candidate = candidate.replace(/\b(?:Tel|Phone|Mobile|Address|COD|City|Weight|Pkg)\b.*$/i, '').trim();
-            if (candidate.length >= 2 && !/^\d+$/.test(candidate) && !candidate.toLowerCase().includes('domex') && !candidate.toLowerCase().includes('koombiyo')) {
-                result.customerName = candidate;
-                break;
-            }
-        }
-    }
-
-    // 5. COD Amount
-    const codPatterns = [
-        /(?:COD|C\.O\.D|Cash\s*on\s*Delivery|To\s*Collect|Collect\s*Amount|Amount\s*to\s*Collect|COD\s*Amount)[:\-\s]*(?:Rs\.?|LKR)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/i,
-        /(?:Total\s*COD|Net\s*Amount|Total\s*Amount)[:\-\s]*(?:Rs\.?|LKR)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)/i,
-        /(?:Rs\.?|LKR)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]{2,6}(?:\.[0-9]{2})?)/i
-    ];
-    for (const pat of codPatterns) {
-        const m = text.match(pat);
-        if (m && m[1]) {
-            const rawVal = m[1].replace(/,/g, '');
-            const num = parseFloat(rawVal);
-            if (!isNaN(num) && num > 0 && num < 10000000) {
-                result.codAmount = num;
-                break;
-            }
-        }
-    }
-
-    // 6. Address / Destination
-    const addressPatterns = [
-        /(?:Address|Delivery\s*Address|Destination|Ship\s*To|Deliver\s*Address)[:\-\s]+([^\n\r]+(?:\n[^\n\r]+){0,2})/i,
-        /(?:City|Town)[:\-\s]+([^\n\r]+)/i
-    ];
-    for (const pat of addressPatterns) {
-        const m = text.match(pat);
-        if (m && m[1]) {
-            let addr = m[1].replace(/\n/g, ', ').replace(/\s+/g, ' ').trim();
-            addr = addr.replace(/\b(?:Tel|Phone|Mobile|COD|Tracking|Weight)\b.*$/i, '').trim();
-            if (addr.length >= 4) {
-                result.customerAddress = addr;
-                break;
-            }
-        }
-    }
-
-    if (!result.customerAddress) {
-        const cities = [
-            "Colombo", "Kandy", "Galle", "Gampaha", "Negombo", "Kurunegala", "Matara",
-            "Kalutara", "Ratnapura", "Badulla", "Anuradhapura", "Jaffna", "Batticaloa",
-            "Trincomalee", "Kegalle", "Nuwara Eliya", "Hambantota", "Polonnaruwa",
-            "Puttalam", "Matale", "Monaragala", "Ampara", "Panadura", "Moratuwa",
-            "Dehiwala", "Maharagama", "Nugegoda", "Kaduwela", "Malabe", "Homagama",
-            "Horana", "Piliyandala", "Wattala", "Ja-Ela", "Katunayake", "Minuwangoda",
-            "Ragama", "Kelaniya", "Kiribathgoda", "Kadawatha", "Gampola", "Peradeniya",
-            "Dambulla", "Chilaw", "Wennappuwa", "Kuliyapitiya", "Weligama", "Tangalle"
-        ];
-        for (const city of cities) {
-            const regex = new RegExp('\\b' + city + '\\b', 'i');
-            if (regex.test(text)) {
-                const cityLine = lines.find(l => regex.test(l) && !l.toLowerCase().includes('merchant') && !l.toLowerCase().includes('sender'));
-                result.customerAddress = cityLine ? cityLine : city;
-                break;
-            }
-        }
-    }
-
-    // 7. Date
-    const dateMatch = text.match(/\b(202[4-9][\-\/.][0-1]?[0-9][\-\/.][0-3]?[0-9])\b/) ||
-                      text.match(/\b([0-3]?[0-9][\-\/.][0-1]?[0-9][\-\/.]202[4-9])\b/);
-    if (dateMatch) {
-        result.date = dateMatch[1];
-    }
-
-    return result;
-}
-
-// Update Scanner UI state (dropzone, scanning progress, or result card)
-function setSlipScannerState(state, target = 'pos', message = '', progressPct = 0) {
-    if (target === 'pos') {
-        const dropzone = document.getElementById('pos-slip-dropzone');
-        const progress = document.getElementById('pos-slip-progress');
-        const result = document.getElementById('pos-slip-result');
-
-        if (state === 'dropzone') {
-            if (dropzone) dropzone.style.display = 'block';
-            if (progress) progress.style.display = 'none';
-            if (result) result.style.display = 'none';
-        } else if (state === 'scanning') {
-            if (dropzone) dropzone.style.display = 'none';
-            if (progress) progress.style.display = 'block';
-            if (result) result.style.display = 'none';
-
-            const statusEl = document.getElementById('pos-slip-progress-status');
-            const pctEl = document.getElementById('pos-slip-progress-pct');
-            const fillEl = document.getElementById('pos-slip-progress-fill');
-
-            if (statusEl) statusEl.textContent = message || 'Scanning slip...';
-            if (pctEl) pctEl.textContent = Math.round(progressPct) + '%';
-            if (fillEl) fillEl.style.width = Math.min(100, Math.max(0, Math.round(progressPct))) + '%';
-        } else if (state === 'result') {
-            if (dropzone) dropzone.style.display = 'none';
-            if (progress) progress.style.display = 'none';
-            if (result) result.style.display = 'block';
-        }
-    } else if (target === 'sell') {
-        const statusEl = document.getElementById('sell-modal-slip-status');
-        if (statusEl) {
-            if (state === 'scanning') {
-                statusEl.style.display = 'block';
-                statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${escapeHtml(message || 'Reading slip...')}`;
-            } else if (state === 'sell-success') {
-                statusEl.style.display = 'block';
-                statusEl.innerHTML = `<i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Details auto-filled from courier slip!`;
-                setTimeout(() => { if (statusEl) statusEl.style.display = 'none'; }, 4000);
-            } else {
-                statusEl.style.display = 'none';
-            }
-        }
-    }
-}
-
-// Render Extracted Information into UI Result Card
-function renderSlipResultCard(parsed) {
-    const courierEl = document.getElementById('res-slip-courier');
-    const trackEl = document.getElementById('res-slip-tracking');
-    const nameEl = document.getElementById('res-slip-name');
-    const phoneEl = document.getElementById('res-slip-phone');
-    const addrEl = document.getElementById('res-slip-address');
-    const codChip = document.getElementById('res-slip-cod-chip');
-    const codVal = document.getElementById('res-slip-cod');
-    const imgEl = document.getElementById('pos-slip-preview-img');
-
-    if (courierEl) courierEl.textContent = parsed.courier || 'Courier Service';
-    if (trackEl) trackEl.textContent = parsed.trackingNo || 'N/A (Not Found)';
-    if (nameEl) nameEl.textContent = parsed.customerName || 'N/A (Not Found)';
-    if (phoneEl) phoneEl.textContent = parsed.customerPhone || 'N/A (Not Found)';
-    if (addrEl) addrEl.textContent = parsed.customerAddress || 'N/A (Not Found)';
-
-    if (codChip && codVal) {
-        if (parsed.codAmount) {
-            codChip.style.display = 'flex';
-            codVal.textContent = 'Rs. ' + parsed.codAmount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        } else {
-            codChip.style.display = 'none';
-        }
-    }
-
-    if (imgEl && parsed.previewUrl) {
-        imgEl.src = parsed.previewUrl;
-        imgEl.style.display = 'block';
-    }
-}
-
-// Auto-fill Extracted Slip Details into POS Checkout Form
-function applyParsedSlipToPosForm(data) {
-    if (!data) return;
-
-    // 1. Customer Name
-    if (data.customerName) {
-        const el = document.getElementById('pos-customer-name');
-        if (el) {
-            el.value = data.customerName;
-            flashField(el);
-        }
-    }
-
-    // 2. Customer Phone & WhatsApp
-    if (data.customerPhone) {
-        const el = document.getElementById('pos-customer-phone');
-        if (el) {
-            el.value = data.customerPhone;
-            flashField(el);
-        }
-        const waEl = document.getElementById('pos-customer-whatsapp');
-        if (waEl) {
-            waEl.value = data.customerWhatsApp || data.customerPhone;
-            flashField(waEl);
-        }
-    }
-
-    // 3. Delivery Method -> Always 'Courier Service'
-    const delivEl = document.getElementById('pos-sale-delivery');
-    if (delivEl) {
-        delivEl.value = 'Courier Service';
-        flashField(delivEl);
-    }
-
-    // 4. Tracking Number
-    if (data.trackingNo) {
-        const trackEl = document.getElementById('pos-tracking-no');
-        if (trackEl) {
-            trackEl.value = data.trackingNo;
-            flashField(trackEl);
-        }
-    }
-
-    // 5. Notes / Address
-    const noteEl = document.getElementById('pos-sale-note');
-    if (noteEl) {
-        const parts = [];
-        if (data.customerAddress) parts.push(data.customerAddress);
-        if (data.courier) parts.push(`Via ${data.courier}`);
-        if (data.codAmount) parts.push(`COD: Rs. ${data.codAmount.toLocaleString('en-LK')}`);
-        if (parts.length > 0) {
-            noteEl.value = parts.join(' | ');
-            flashField(noteEl);
-        }
-    }
-
-    // 6. Payment Method & Payment Status
-    if (data.codAmount) {
-        const payEl = document.getElementById('pos-sale-payment');
-        if (payEl) {
-            payEl.value = 'Cash on Delivery (COD)';
-            flashField(payEl);
-        }
-        const statEl = document.getElementById('pos-payment-status');
-        if (statEl) {
-            statEl.value = 'Pending';
-            flashField(statEl);
-        }
-    } else {
-        const payEl = document.getElementById('pos-sale-payment');
-        if (payEl && payEl.value === 'Cash') {
-            payEl.value = 'Cash on Delivery (COD)';
-            flashField(payEl);
-        }
-    }
-
-    // 7. Sales Channel
-    const chanEl = document.getElementById('pos-sale-channel');
-    if (chanEl && chanEl.value === 'Retail / In-Store') {
-        chanEl.value = 'Online - WhatsApp / Phone';
-        flashField(chanEl);
-    }
-
-    // 8. Focus Product Selection Combobox so user can immediately add their item!
-    const searchInput = document.getElementById('pos-search-input');
-    if (searchInput) {
-        setTimeout(() => {
-            searchInput.focus();
-        }, 200);
-    }
-}
-
-// Auto-fill Extracted Slip Details into Single-Item Sell Modal
-function applyParsedSlipToSellModal(data) {
-    if (!data) return;
-
-    if (data.customerName) {
-        const el = document.getElementById('sell-customer-name');
-        if (el) { el.value = data.customerName; flashField(el); }
-    }
-    if (data.customerPhone) {
-        const el = document.getElementById('sell-customer-phone');
-        if (el) { el.value = data.customerPhone; flashField(el); }
-        const waEl = document.getElementById('sell-customer-whatsapp');
-        if (waEl) { waEl.value = data.customerWhatsApp || data.customerPhone; flashField(waEl); }
-    }
-    const delivEl = document.getElementById('sell-input-delivery');
-    if (delivEl) { delivEl.value = 'Courier Service'; flashField(delivEl); }
-
-    const payEl = document.getElementById('sell-input-payment');
-    if (payEl) { payEl.value = 'Cash on Delivery (COD)'; flashField(payEl); }
-
-    const chanEl = document.getElementById('sell-input-channel');
-    if (chanEl && chanEl.value === 'Retail / In-Store') { chanEl.value = 'Online - WhatsApp / Phone'; flashField(chanEl); }
-
-    const noteEl = document.getElementById('sell-input-note');
-    if (noteEl) {
-        const parts = [];
-        if (data.trackingNo) parts.push(`Track: ${data.trackingNo}`);
-        if (data.customerAddress) parts.push(data.customerAddress);
-        if (data.courier) parts.push(`Via ${data.courier}`);
-        if (data.codAmount) parts.push(`COD: Rs. ${data.codAmount.toLocaleString('en-LK')}`);
-        if (parts.length > 0) {
-            noteEl.value = parts.join(' | ');
-            flashField(noteEl);
-        }
-    }
-}
-
-// Main Pipeline: Process Slip File (Image or PDF)
-async function processCourierSlipFile(file, target = 'pos') {
-    if (!file) return;
-
-    setSlipScannerState('scanning', target, 'Reading slip file...', 10);
-
-    try {
-        let extractedText = '';
-        let previewDataUrl = '';
-
-        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-
-        if (isPdf) {
-            setSlipScannerState('scanning', target, 'Analyzing PDF waybill...', 25);
-            const result = await extractTextAndPreviewFromPDF(file, (msg, pct) => {
-                setSlipScannerState('scanning', target, msg, pct);
-            });
-            extractedText = result.text;
-            previewDataUrl = result.previewDataUrl;
-        } else {
-            setSlipScannerState('scanning', target, 'Preprocessing image (contrast & clarity)...', 25);
-            const dataUrl = await readFileAsDataURL(file);
-            previewDataUrl = dataUrl;
-
-            const img = await loadImage(dataUrl);
-            const processedCanvas = preprocessSlipImage(img);
-
-            setSlipScannerState('scanning', target, 'Running OCR text recognition...', 45);
-            extractedText = await runTesseractOCR(processedCanvas, (pct, status) => {
-                const progress = 45 + Math.round((pct || 0) * 0.45);
-                setSlipScannerState('scanning', target, status || 'Scanning characters...', progress);
-            });
-        }
-
-        setSlipScannerState('scanning', target, 'Parsing waybill, customer & courier details...', 95);
-
-        const parsed = parseCourierSlipText(extractedText);
-        parsed.previewUrl = previewDataUrl;
-        currentExtractedSlip = parsed;
-        lastUploadedSlipDataUrl = previewDataUrl;
-
-        if (target === 'pos') {
-            applyParsedSlipToPosForm(parsed);
-            renderSlipResultCard(parsed);
-            setSlipScannerState('result', target);
-        } else if (target === 'sell') {
-            lastUploadedSellModalSlipUrl = previewDataUrl;
-            applyParsedSlipToSellModal(parsed);
-            setSlipScannerState('sell-success', target);
-        }
-
-    } catch (err) {
-        console.error('Error processing courier slip:', err);
-        alert('Failed to read courier slip: ' + (err.message || 'Please upload a clearer image.'));
-        setSlipScannerState('dropzone', target);
-    }
-}
-
-// Window Exposed Functions for Event Handlers
-window.handleCourierSlipFileSelect = function(e) {
-    const file = e.target.files && e.target.files[0];
-    if (file) {
-        processCourierSlipFile(file, 'pos');
-        e.target.value = '';
-    }
-};
-
-window.handleSellModalSlipFile = function(e) {
-    const file = e.target.files && e.target.files[0];
-    if (file) {
-        processCourierSlipFile(file, 'sell');
-        e.target.value = '';
-    }
-};
-
-window.triggerSlipPasteFromClipboard = async function() {
-    try {
-        if (!navigator.clipboard || !navigator.clipboard.read) {
-            alert('Please press Ctrl+V directly on your keyboard to paste the slip image.');
-            return;
-        }
-        const clipboardItems = await navigator.clipboard.read();
-        for (const item of clipboardItems) {
-            const imgType = item.types.find(t => t.startsWith('image/'));
-            if (imgType) {
-                const blob = await item.getType(imgType);
-                processCourierSlipFile(blob, 'pos');
-                return;
-            }
-        }
-        alert('No image found in clipboard. You can capture a screenshot (Win+Shift+S) and click Paste or press Ctrl+V.');
-    } catch (err) {
-        alert('Clipboard access note: Please press Ctrl+V directly to paste screenshot/slip.');
-    }
-};
-
-window.triggerSlipCameraCapture = function() {
-    const camInput = document.getElementById('pos-slip-camera-input');
-    if (camInput) {
-        camInput.click();
-    } else {
-        const fileInput = document.getElementById('pos-slip-file-input');
-        if (fileInput) fileInput.click();
-    }
-};
-
-window.reopenSlipDropzone = function() {
-    setSlipScannerState('dropzone', 'pos');
-    const fileInput = document.getElementById('pos-slip-file-input');
-    if (fileInput) fileInput.click();
-};
-
-window.clearExtractedSlipData = function(silent = false) {
-    currentExtractedSlip = null;
-    lastUploadedSlipDataUrl = null;
-    setSlipScannerState('dropzone', 'pos');
-
-    const previewImg = document.getElementById('pos-slip-preview-img');
-    if (previewImg) {
-        previewImg.src = '';
-        previewImg.style.display = 'none';
-    }
-
-    if (!silent) {
-        if (document.getElementById('pos-customer-name')) document.getElementById('pos-customer-name').value = '';
-        if (document.getElementById('pos-customer-phone')) document.getElementById('pos-customer-phone').value = '';
-        if (document.getElementById('pos-customer-whatsapp')) document.getElementById('pos-customer-whatsapp').value = '';
-        if (document.getElementById('pos-tracking-no')) document.getElementById('pos-tracking-no').value = '';
-        if (document.getElementById('pos-sale-note')) document.getElementById('pos-sale-note').value = '';
-        if (document.getElementById('pos-sale-delivery')) document.getElementById('pos-sale-delivery').value = 'Hand Delivery / Pickup';
-        if (document.getElementById('pos-sale-payment')) document.getElementById('pos-sale-payment').value = 'Cash';
-        if (document.getElementById('pos-payment-status')) document.getElementById('pos-payment-status').value = 'Paid';
-    }
-};
-
-window.openSlipImagePreviewModal = function() {
-    if (!lastUploadedSlipDataUrl && !currentExtractedSlip?.previewUrl) {
-        alert('No slip image is currently loaded.');
-        return;
-    }
-    const modal = document.getElementById('courier-slip-inspector-modal');
-    const img = document.getElementById('inspector-slip-img');
-    const txt = document.getElementById('inspector-raw-ocr-text');
-    if (img) img.src = lastUploadedSlipDataUrl || currentExtractedSlip?.previewUrl || '';
-    if (txt) txt.value = currentExtractedSlip?.rawText || 'No OCR text available.';
-    if (modal) modal.classList.remove('hidden');
-};
-
-window.openRawOcrModal = function() {
-    window.openSlipImagePreviewModal();
-};
-
-window.closeSlipInspectorModal = function() {
-    const modal = document.getElementById('courier-slip-inspector-modal');
-    if (modal) modal.classList.add('hidden');
-};
 
 // =========================================================
 // 📦 Saved Shipping Label / Courier Slip Management Functions
@@ -13140,64 +12327,8 @@ window.handleReplaceOrderShippingLabel = async function(e) {
     }
 };
 
-// Global Paste Listener (Ctrl+V)
-window.addEventListener('paste', (e) => {
-    const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items;
-    if (!items) return;
-    for (const item of items) {
-        if (item.type.indexOf('image') !== -1) {
-            const file = item.getAsFile();
-            if (file) {
-                const salesTab = document.getElementById('sales-view-tab');
-                if (salesTab && !salesTab.classList.contains('hidden')) {
-                    e.preventDefault();
-                    processCourierSlipFile(file, 'pos');
-                    return;
-                }
-                const sellModal = document.getElementById('sell-modal');
-                if (sellModal && !sellModal.classList.contains('hidden')) {
-                    e.preventDefault();
-                    processCourierSlipFile(file, 'sell');
-                    return;
-                }
-            }
-        }
-    }
-});
-
-function initCourierSlipScanner() {
-    const dropzone = document.getElementById('pos-slip-dropzone');
-    const container = document.getElementById('pos-courier-scan-box');
-    if (dropzone && container) {
-        ['dragenter', 'dragover'].forEach(evt => {
-            dropzone.addEventListener(evt, (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                container.classList.add('drag-over');
-            }, false);
-        });
-        ['dragleave', 'drop'].forEach(evt => {
-            dropzone.addEventListener(evt, (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                container.classList.remove('drag-over');
-            }, false);
-        });
-        dropzone.addEventListener('drop', (e) => {
-            const dt = e.dataTransfer;
-            const files = dt?.files;
-            if (files && files.length > 0) {
-                processCourierSlipFile(files[0], 'pos');
-            }
-        }, false);
-    }
-}
-
 // Wiring POS Form Controls & Dropdowns
 document.addEventListener('DOMContentLoaded', () => {
-    // Initialize Courier Slip Scanner
-    initCourierSlipScanner();
-
     // Initialize searchable product combobox (replaces plain select)
     initPosSearchCombobox();
 
