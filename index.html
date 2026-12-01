@@ -335,7 +335,7 @@
         /* ── Bill Line Items Form ── */
         .bill-item-row {
             display: grid;
-            grid-template-columns: minmax(130px, 1.8fr) 75px 105px 95px 34px;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
             gap: 8px;
             align-items: center;
             background: var(--subcard-bg);
@@ -348,12 +348,6 @@
             font-size: 0.85rem;
             padding: 6px 8px;
             height: 36px;
-        }
-        @media (max-width: 680px) {
-            .bill-item-row {
-                grid-template-columns: 1fr 1fr;
-                gap: 6px;
-            }
         }
     </style>
 </head>
@@ -417,7 +411,15 @@
     <div id="app">
         <!-- ⚠️ Delete Confirmation Modal -->
         <div id="delete-confirm-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 420px; text-align: center;">
+            <div class="overlay-content glass-panel" style="max-width: min(420px, 100%); text-align: center;">
+                <div class="modal-sticky-header">
+                    <h3 style="margin: 0; color: #ef4444; display: flex; align-items: center; gap: 8px; font-size: 1.05rem;">
+                        <i class="fa-solid fa-trash"></i> Confirm Delete
+                    </h3>
+                    <button type="button" class="btn-modal-back" onclick="closeDeleteModal()" title="Back / Cancel">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
                 <div style="width: 64px; height: 64px; background: rgba(239,68,68,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; border: 2px solid rgba(239,68,68,0.4);">
                     <i class="fa-solid fa-trash" style="font-size: 1.6rem; color: #ef4444;"></i>
                 </div>
@@ -448,27 +450,27 @@
 
         <!-- 📄 Bill View / Detail Modal -->
         <div id="bill-view-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 780px; width: 95%; max-height: 90vh; overflow-y: auto;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <h2 style="color: var(--accent-blue); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.2rem;">
+            <div class="overlay-content glass-panel" style="max-width: min(780px, 100%); width: 100%;">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-blue); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                         <span id="bvm-title">Bill Details</span>
                     </h2>
-                    <div style="display: flex; gap: 8px; align-items: center;">
+                    <div class="modal-header-actions-group">
                         <button type="button" class="btn btn-primary" id="bvm-print-btn" style="background-color: var(--accent-blue); font-size: 0.85rem; padding: 6px 14px;">
                             <i class="fa-solid fa-print"></i> Print Bill
                         </button>
                         <button type="button" class="btn btn-secondary" id="bvm-export-pdf-btn" style="font-size: 0.85rem; padding: 6px 14px;">
                             <i class="fa-solid fa-file-pdf"></i> Download PDF
                         </button>
-                        <button type="button" class="btn btn-icon" onclick="closeBillViewModal()" title="Close">
-                            <i class="fa-solid fa-xmark"></i>
+                        <button type="button" class="btn-modal-back" onclick="closeBillViewModal()" title="Back / Close">
+                            <i class="fa-solid fa-arrow-left"></i> Back
                         </button>
                     </div>
                 </div>
 
                 <!-- Bill header details -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;" id="bvm-header-grid">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-bottom: 20px;" id="bvm-header-grid">
                     <div class="glass-panel" style="padding: 14px; border-radius: 10px;">
                         <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Bill Number</div>
                         <div id="bvm-bill-no" style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);"></div>
@@ -530,8 +532,13 @@
 
         <!-- Sell Item Modal -->
         <div id="sell-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 480px; max-height: 90vh; overflow-y: auto;">
-                <h2 style="color: var(--accent-green); justify-content: center;"><i class="fa-solid fa-cash-register"></i> Sell Item</h2>
+            <div class="overlay-content glass-panel" style="max-width: min(500px, 100%);">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-green); margin-bottom: 0; font-size: 1.15rem;"><i class="fa-solid fa-cash-register"></i> Sell Item</h2>
+                    <button type="button" class="btn-modal-back" onclick="closeSellModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
                 <p id="sell-modal-item-name" style="margin-bottom: 12px; font-weight: 600; font-size: 1.1rem;"></p>
                 <div id="sell-modal-photo-container" style="display: none; justify-content: center; margin-bottom: 15px;"></div>
 
@@ -643,13 +650,13 @@
 
         <!-- 📦 Saved Order Shipping Label Modal -->
         <div id="order-shipping-label-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 680px; width: 95%; max-height: 90vh; overflow-y: auto;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--panel-border); padding-bottom: 10px;">
-                    <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
+            <div class="overlay-content glass-panel" style="max-width: min(680px, 100%); width: 100%;">
+                <div class="modal-sticky-header">
+                    <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px; font-size: 1.1rem;">
                         <i class="fa-solid fa-file-invoice"></i> Shipping Label / Courier Slip
                     </h3>
-                    <button type="button" class="btn btn-icon" onclick="closeOrderShippingLabelModal()" title="Close">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" class="btn-modal-back" onclick="closeOrderShippingLabelModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
                     </button>
                 </div>
 
@@ -710,18 +717,18 @@
 
         <!-- 🧾 Sale Receipt / Invoice Modal -->
         <div id="sale-receipt-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 650px; width: 95%; max-height: 90vh; overflow-y: auto;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <h2 style="color: var(--accent-green); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.2rem;">
+            <div class="overlay-content glass-panel" style="max-width: min(650px, 100%); width: 100%;">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-green); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
                         <i class="fa-solid fa-receipt"></i>
                         <span id="srm-title">Sale Receipt</span>
                     </h2>
-                    <div style="display: flex; gap: 8px; align-items: center;">
+                    <div class="modal-header-actions-group">
                         <button type="button" class="btn btn-primary" id="srm-print-btn" style="background-color: var(--accent-green); font-size: 0.85rem; padding: 6px 14px;">
                             <i class="fa-solid fa-print"></i> Print Receipt
                         </button>
-                        <button type="button" class="btn btn-icon" onclick="closeSaleReceiptModal()" title="Close">
-                            <i class="fa-solid fa-xmark"></i>
+                        <button type="button" class="btn-modal-back" onclick="closeSaleReceiptModal()" title="Back / Close">
+                            <i class="fa-solid fa-arrow-left"></i> Back
                         </button>
                     </div>
                 </div>
@@ -738,14 +745,14 @@
 
         <!-- 💳 Update Payment Status Modal -->
         <div id="payment-status-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 480px; width: 95%;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <h2 style="color: var(--accent-green); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.2rem;">
+            <div class="overlay-content glass-panel" style="max-width: min(480px, 100%); width: 100%;">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-green); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
                         <i class="fa-solid fa-hand-holding-dollar"></i>
                         <span id="psm-title">Update Payment Status</span>
                     </h2>
-                    <button type="button" class="btn btn-icon" onclick="closePaymentStatusModal()" title="Close">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" class="btn-modal-back" onclick="closePaymentStatusModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
                     </button>
                 </div>
 
@@ -811,9 +818,14 @@
 
         <!-- Edit Item Modal -->
         <div id="edit-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 440px;">
-                <h2 style="color: var(--accent-orange); justify-content: center;"><i class="fa-solid fa-pen-to-square"></i> Edit Stock Item</h2>
-                <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.9rem;">Update details or add more stock to this item.</p>
+            <div class="overlay-content glass-panel" style="max-width: min(460px, 100%);">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-orange); margin-bottom: 0; font-size: 1.15rem;"><i class="fa-solid fa-pen-to-square"></i> Edit Stock Item</h2>
+                    <button type="button" class="btn-modal-back" onclick="closeEditModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
+                <p style="color: var(--text-muted); margin-bottom: 16px; font-size: 0.9rem;">Update details or add more stock to this item.</p>
                 <form id="edit-form">
                     <input type="hidden" id="edit-item-id">
                     <input type="hidden" id="edit-current-sell-qty">
@@ -882,15 +894,15 @@
         <!-- Photo Lightbox Modal -->
         <div id="photo-lightbox-modal" class="overlay hidden" onclick="if(event.target === this) closePhotoLightbox()">
             <div class="overlay-content glass-panel photo-lightbox-panel">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--panel-border); padding-bottom: 10px;">
-                    <div>
-                        <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+                <div class="modal-sticky-header">
+                    <div style="text-align: left;">
+                        <h3 style="margin: 0; font-size: 1.05rem; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
                             <i class="fa-solid fa-image" style="color: var(--accent-blue);"></i> <span id="lightbox-item-name">Item Photos</span>
                         </h3>
                         <span id="lightbox-counter" style="font-size: 0.8rem; color: var(--text-muted);">Photo 1 of 1</span>
                     </div>
-                    <button type="button" class="btn btn-icon" onclick="closePhotoLightbox()" title="Close (Esc)">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" class="btn-modal-back" onclick="closePhotoLightbox()" title="Back / Close (Esc)">
+                        <i class="fa-solid fa-arrow-left"></i> Back
                     </button>
                 </div>
                 <div class="lightbox-main-view">
@@ -910,9 +922,14 @@
 
         <!-- Add Stock Batch Modal -->
         <div id="add-batch-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 440px;">
-                <h2 style="color: var(--accent-blue); justify-content: center;"><i class="fa-solid fa-plus-circle"></i> Add Stock Batch</h2>
-                <p id="add-batch-item-name" style="margin-bottom: 20px; font-weight: 600; font-size: 1.1rem; text-align: center; color: var(--text-main);"></p>
+            <div class="overlay-content glass-panel" style="max-width: min(460px, 100%);">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-blue); margin-bottom: 0; font-size: 1.15rem;"><i class="fa-solid fa-plus-circle"></i> Add Stock Batch</h2>
+                    <button type="button" class="btn-modal-back" onclick="closeAddBatchModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
+                <p id="add-batch-item-name" style="margin-bottom: 18px; font-weight: 600; font-size: 1.1rem; text-align: center; color: var(--text-main);"></p>
                 <form id="add-batch-form">
                     <input type="hidden" id="add-batch-item-id">
                     <div class="form-group" style="text-align: left;">
@@ -943,10 +960,15 @@
 
         <!-- Additional Costs Modal -->
         <div id="costs-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 480px;">
-                <h2 style="color: #ef4444; justify-content: center;">
-                    <i class="fa-solid fa-receipt"></i> Additional Costs
-                </h2>
+            <div class="overlay-content glass-panel" style="max-width: min(500px, 100%);">
+                <div class="modal-sticky-header">
+                    <h2 style="color: #ef4444; margin-bottom: 0; font-size: 1.15rem;">
+                        <i class="fa-solid fa-receipt"></i> Additional Costs
+                    </h2>
+                    <button type="button" class="btn-modal-back" onclick="closeCostsModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
                 <p id="costs-modal-item-name" style="margin-bottom: 4px; font-weight: 600; font-size: 1rem; color: var(--text-main);"></p>
                 <p style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.85rem;">Enter any extra costs that reduce profit for this item.</p>
                 
@@ -1040,10 +1062,15 @@
 
         <!-- Edit Expense Modal -->
         <div id="edit-expense-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 480px;">
-                <h2 style="color: #ef4444; justify-content: center;">
-                    <i class="fa-solid fa-pen-to-square"></i> Edit Expense / Cost
-                </h2>
+            <div class="overlay-content glass-panel" style="max-width: min(480px, 100%);">
+                <div class="modal-sticky-header">
+                    <h2 style="color: #ef4444; margin-bottom: 0; font-size: 1.15rem;">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Expense / Cost
+                    </h2>
+                    <button type="button" class="btn-modal-back" onclick="closeEditExpenseModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                </div>
                 <form id="edit-expense-form">
                     <input type="hidden" id="edit-expense-id">
                     
@@ -1103,13 +1130,13 @@
 
         <!-- Shop & Purchase History Details Modal -->
         <div id="shop-details-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 750px; width: 95%;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <h2 style="color: var(--accent-purple); margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <div class="overlay-content glass-panel" style="max-width: min(780px, 100%); width: 100%;">
+                <div class="modal-sticky-header">
+                    <h2 style="color: var(--accent-purple); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.12rem;">
                         <i class="fa-solid fa-clock-rotate-left"></i> Item History & Details (Purchases & Sales)
                     </h2>
-                    <button type="button" class="btn btn-icon" onclick="closeShopDetailsModal()" title="Close">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" class="btn-modal-back" onclick="closeShopDetailsModal()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
                     </button>
                 </div>
                 
@@ -1217,12 +1244,12 @@
 
         <!-- Generate Invoice Modal -->
         <div id="invoice-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: 1200px; width: 95%;">
-                <div class="modal-header-actions" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                    <h2 style="color: var(--accent-blue); margin-bottom: 0; display: flex; align-items: center; gap: 8px;">
+            <div class="overlay-content glass-panel" style="max-width: min(1240px, 100%); width: 100%;">
+                <div class="modal-header-actions modal-sticky-header">
+                    <h2 style="color: var(--accent-blue); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
                         <i class="fa-solid fa-file-invoice"></i> <span id="inv-modal-title-text">Invoice Generator</span>
                     </h2>
-                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <div class="modal-header-actions-group">
                         <button type="button" class="btn btn-secondary" id="inv-new-blank-btn" onclick="openInvoiceModal()" title="Start a fresh blank invoice" style="font-size: 0.82rem; font-weight: 600;">
                             <i class="fa-solid fa-file-circle-plus"></i> New Blank
                         </button>
@@ -1238,8 +1265,8 @@
                         <button type="button" class="btn btn-secondary" id="inv-download-pdf-btn">
                             <i class="fa-solid fa-file-pdf"></i> Download PDF
                         </button>
-                        <button type="button" class="btn btn-icon" id="inv-close-btn" title="Close">
-                            <i class="fa-solid fa-xmark"></i>
+                        <button type="button" class="btn-modal-back" id="inv-close-btn" title="Back / Close">
+                            <i class="fa-solid fa-arrow-left"></i> Back
                         </button>
                     </div>
                 </div>
@@ -1365,7 +1392,7 @@
                     </div>
 
                     <!-- Right: Live Invoice Paper Preview -->
-                    <div style="overflow-y: auto; max-height: 78vh; padding-right: 4px;">
+                    <div class="invoice-preview-pane">
                         <div id="invoice-paper-preview" class="invoice-paper">
                             <!-- Header section -->
                             <div class="inv-header-flex">
@@ -1396,6 +1423,7 @@
                             </div>
 
                             <!-- Table -->
+                            <div class="table-responsive">
                             <table class="inv-table">
                                 <thead>
                                     <tr>
@@ -1417,6 +1445,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
 
                             <div id="preview-import-note" style="display: none; margin-top: 8px; margin-bottom: 12px; padding: 7px 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; font-size: 0.78rem; color: #92400e;">
                                 <i class="fa-solid fa-plane-arrival" style="margin-right: 5px;"></i> <strong>Import Note:</strong> Items marked as <strong>Need Import (China)</strong> will be imported from China upon invoice confirmation.
@@ -1456,9 +1485,9 @@
 
         <!-- 📂 Load Old Invoice / Sales Order Picker Modal -->
         <div id="load-old-invoice-picker-modal" class="overlay hidden" style="z-index: 10000;">
-            <div class="overlay-content glass-panel" style="max-width: 800px; width: 95%; max-height: 88vh; display: flex; flex-direction: column;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--panel-border); padding-bottom: 12px;">
-                    <div>
+            <div class="overlay-content glass-panel" style="max-width: min(800px, 100%); width: 100%; display: flex; flex-direction: column;">
+                <div class="modal-sticky-header">
+                    <div style="text-align: left;">
                         <h3 style="margin: 0; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
                             <i class="fa-solid fa-clock-rotate-left"></i> Load Old / Saved Invoice
                         </h3>
@@ -1466,12 +1495,12 @@
                             Select any previously saved invoice or past sales order to load into the generator.
                         </p>
                     </div>
-                    <button type="button" class="btn btn-icon" onclick="closeLoadOldInvoicePicker()" title="Close">
-                        <i class="fa-solid fa-xmark"></i>
+                    <button type="button" class="btn-modal-back" onclick="closeLoadOldInvoicePicker()" title="Back / Close">
+                        <i class="fa-solid fa-arrow-left"></i> Back
                     </button>
                 </div>
                 <div style="margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <div class="search-bar" style="flex: 1; min-width: 240px;">
+                    <div class="search-bar" style="flex: 1; min-width: min(220px, 100%);">
                         <input type="text" id="picker-old-invoices-search" placeholder="Search by invoice #, customer, phone, item..." oninput="filterOldInvoicePickerList()">
                     </div>
                     <div class="period-pills-group" style="margin-bottom: 0;">
@@ -1501,7 +1530,7 @@
                 </div>
                 <a href="https://www.ichouse.lk" target="_blank" style="font-size: 0.85rem; color: var(--text-muted); text-decoration: none; margin-left: 36px; transition: var(--transition);" onmouseover="this.style.color='var(--accent-blue)'" onmouseout="this.style.color='var(--text-muted)'">www.ichouse.lk</a>
             </div>
-            <div class="header-actions" style="display: flex; align-items: center; gap: 10px;">
+            <div class="header-actions">
                 <button id="open-invoice-btn" class="btn btn-primary" style="background-color: var(--accent-blue);">
                     <i class="fa-solid fa-file-invoice"></i> Generate Invoice
                 </button>
@@ -2006,7 +2035,7 @@
                 </section>
 
                 <!-- Analytics Grid: Financial Distribution + Top Items -->
-                <div class="content-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 0;">
+                <div class="analytics-grid">
                     <!-- Left: Revenue & Financial Distribution -->
                     <div class="glass-panel" style="padding: 20px;">
                         <h3 style="font-size: 1rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: var(--text-main);">
@@ -2448,7 +2477,7 @@
                                 </select>
 
 
-                                <div class="form-row" style="margin-top: 4px;">
+                                <div class="pos-qty-price-row" style="margin-top: 4px;">
                                     <div class="form-group" style="text-align: left; margin-bottom: 0;">
                                         <label for="pos-item-qty" style="font-size: 0.8rem;">Qty to Sell</label>
                                         <input type="number" id="pos-item-qty" min="1" step="1" value="1" placeholder="1" style="height: 38px;">
@@ -2640,7 +2669,7 @@
                         <!-- Filter Controls Bar -->
                         <div style="display: flex; gap: 10px; flex-wrap: wrap; width: 100%; align-items: center; background: var(--subcard-bg); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--panel-border);">
                             <!-- Search -->
-                            <div style="flex: 1; min-width: 200px;">
+                            <div style="flex: 1 1 200px; min-width: min(200px, 100%);">
                                 <input type="text" id="sales-filter-search" placeholder="🔍 Search by Order #, Item, Customer, Tracking..." oninput="debouncedRenderSalesTable()" style="width: 100%; font-size: 0.85rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main);">
                             </div>
 
@@ -2656,7 +2685,7 @@
 
                             <!-- Payment Status Filter -->
                             <div>
-                                <select id="sales-filter-status" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
+                                <select id="sales-filter-status" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Payment Statuses</option>
                                     <option value="Paid">✅ Paid</option>
                                     <option value="Pending">⏳ Pending</option>
@@ -2665,7 +2694,7 @@
 
                             <!-- Sales Channel Filter -->
                             <div>
-                                <select id="sales-filter-channel" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main); cursor: pointer;">
+                                <select id="sales-filter-channel" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 6px 10px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main); cursor: pointer;">
                                     <option value="">All Sales Channels</option>
                                     <option value="Online - Facebook / Social">📱 Facebook</option>
                                     <option value="Online - Website">🌐 www.ichouse.lk</option>
@@ -2675,10 +2704,10 @@
                             </div>
 
                             <!-- Date Range -->
-                            <div style="display: flex; gap: 6px; align-items: center;">
-                                <input type="date" id="sales-filter-start-date" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main);">
+                            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 100%;">
+                                <input type="date" id="sales-filter-start-date" onchange="renderSalesTable(); updateSalesKPIs();" style="width: auto; min-width: 0; font-size: 0.82rem; padding: 5px 8px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main);">
                                 <span style="font-size: 0.8rem; color: var(--text-muted);">to</span>
-                                <input type="date" id="sales-filter-end-date" onchange="renderSalesTable(); updateSalesKPIs();" style="font-size: 0.82rem; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,0.07); border: 1px solid var(--panel-border); color: var(--text-main);">
+                                <input type="date" id="sales-filter-end-date" onchange="renderSalesTable(); updateSalesKPIs();" style="width: auto; min-width: 0; font-size: 0.82rem; padding: 5px 8px; border-radius: 8px; background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-main);">
                             </div>
 
                             <button type="button" class="btn btn-secondary" id="sales-filter-clear-btn" onclick="clearSalesFilters()" style="padding: 5px 10px; font-size: 0.8rem;">
@@ -12461,6 +12490,66 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPhotoDropzone('bill-photo-dropzone', 'bill-photos', handleBillPhotoFiles);
 
     initializeFirebase();
+
+    // Global Modal UX: auto-scroll to top on open, backdrop click & Escape to go back/close
+    const modalCloseHandlers = [
+        ['load-old-invoice-picker-modal', () => window.closeLoadOldInvoicePicker?.()],
+        ['photo-lightbox-modal', () => window.closePhotoLightbox?.()],
+        ['delete-confirm-modal', () => window.closeDeleteModal?.()],
+        ['bill-view-modal', () => window.closeBillViewModal?.()],
+        ['order-shipping-label-modal', () => window.closeOrderShippingLabelModal?.()],
+        ['sale-receipt-modal', () => window.closeSaleReceiptModal?.()],
+        ['payment-status-modal', () => window.closePaymentStatusModal?.()],
+        ['shop-details-modal', () => window.closeShopDetailsModal?.()],
+        ['sell-modal', () => window.closeSellModal?.()],
+        ['edit-modal', () => window.closeEditModal?.()],
+        ['add-batch-modal', () => window.closeAddBatchModal?.()],
+        ['costs-modal', () => window.closeCostsModal?.()],
+        ['edit-expense-modal', () => window.closeEditExpenseModal?.()],
+        ['invoice-modal', () => window.closeInvoiceModal?.()]
+    ];
+
+    function syncBodyScrollLock() {
+        const anyOpen = modalCloseHandlers.some(([id]) => {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+        });
+        document.body.style.overflow = anyOpen ? 'hidden' : '';
+    }
+
+    const modalObserver = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            if (m.attributeName === 'class') {
+                const el = m.target;
+                if (!el.classList.contains('hidden')) {
+                    el.scrollTop = 0;
+                    const content = el.querySelector('.overlay-content');
+                    if (content) content.scrollTop = 0;
+                }
+                syncBodyScrollLock();
+            }
+        }
+    });
+
+    modalCloseHandlers.forEach(([id, closeFn]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        modalObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+        el.addEventListener('click', (e) => {
+            if (e.target === el) closeFn();
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        for (const [id, closeFn] of modalCloseHandlers) {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) {
+                closeFn();
+                break;
+            }
+        }
+    });
 });
     </script>
 </body>
