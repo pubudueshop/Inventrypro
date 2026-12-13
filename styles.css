@@ -3345,8 +3345,7 @@ tbody tr:hover {
 }
 
 /* Inline Background Overrides for Light Mode */
-[data-theme="light"] #bvm-notes-wrap,
-[data-theme="light"] #srm-receipt-content {
+[data-theme="light"] #bvm-notes-wrap {
     background: #f8fafc !important;
     border-color: #e2e8f0 !important;
 }

@@ -717,14 +717,17 @@
 
         <!-- 🧾 Sale Receipt / Invoice Modal -->
         <div id="sale-receipt-modal" class="overlay hidden">
-            <div class="overlay-content glass-panel" style="max-width: min(650px, 100%); width: 100%;">
+            <div class="overlay-content glass-panel" style="max-width: min(780px, 100%); width: 100%;">
                 <div class="modal-sticky-header">
-                    <h2 style="color: var(--accent-green); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
+                    <h2 style="color: var(--accent-blue); margin-bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 1.15rem;">
                         <i class="fa-solid fa-receipt"></i>
                         <span id="srm-title">Sale Receipt</span>
                     </h2>
                     <div class="modal-header-actions-group">
-                        <button type="button" class="btn btn-primary" id="srm-print-btn" style="background-color: var(--accent-green); font-size: 0.85rem; padding: 6px 14px;">
+                        <button type="button" class="btn btn-primary" id="srm-download-pdf-btn" style="background-color: #7c3aed; border-color: #7c3aed; font-size: 0.85rem; padding: 6px 14px;">
+                            <i class="fa-solid fa-file-pdf"></i> Download PDF
+                        </button>
+                        <button type="button" class="btn btn-primary" id="srm-print-btn" style="background-color: var(--accent-blue); border-color: var(--accent-blue); font-size: 0.85rem; padding: 6px 14px;">
                             <i class="fa-solid fa-print"></i> Print Receipt
                         </button>
                         <button type="button" class="btn-modal-back" onclick="closeSaleReceiptModal()" title="Back / Close">
@@ -733,7 +736,7 @@
                     </div>
                 </div>
 
-                <div id="srm-receipt-content" style="background: var(--subcard-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px;">
+                <div id="srm-receipt-content">
                     <!-- Dynamically populated -->
                 </div>
 
@@ -11789,7 +11792,34 @@ window.deleteSaleOrder = async (groupKey) => {
     }
 };
 
-// 9. Sale Receipt Modal & Printing
+// 9. Sale Receipt Modal, Printing & PDF Export (IC House Invoice-Matched Style)
+const RECEIPT_BRAND = {
+    siteName: 'WWW.ICHOUSE.LK',
+    tagline: 'Premium Electronic Components',
+    address: 'Weliweriya, Gampaha, Sri Lanka',
+    contact: 'Tel: +94 78 915 5130 | ichouse.lk',
+    footerContact: 'Weliweriya, Gampaha, Sri Lanka | +94 78 915 5130 | ichouse.lk',
+    thankYou: 'Thank you for choosing WWW.ICHOUSE.LK!',
+    disclaimer: 'This is a computer-generated sales receipt. No signature required.'
+};
+
+function getReceiptMeta(order) {
+    const paymentStatus = order.paymentStatus || 'Paid';
+    const paymentStatusLower = paymentStatus.toLowerCase();
+    let paymentColor = '#16a34a';
+    if (paymentStatusLower.includes('pending') || paymentStatusLower.includes('partial')) {
+        paymentColor = '#d97706';
+    } else if (paymentStatusLower.includes('due') || paymentStatusLower.includes('return')) {
+        paymentColor = '#dc2626';
+    } else if (paymentStatusLower.includes('cod')) {
+        paymentColor = '#7c3aed';
+    }
+    const receiptDate = formatDateForInvoice(order.date) || formatDateDisplay(order.date);
+    const totalLabel = paymentStatus === 'Paid' ? 'TOTAL PAID' : 'TOTAL AMOUNT';
+    const deliveryText = `${order.deliveryMethod || 'Hand Delivery / Pickup'}${order.trackingNo ? ` [#${order.trackingNo}]` : ''}`;
+    return { paymentStatus, paymentColor, receiptDate, totalLabel, deliveryText };
+}
+
 window.openSaleReceiptModal = (groupKeyOrOrderId) => {
     const orders = getAllSalesOrders();
     const order = orders.find(o => o.groupKey === groupKeyOrOrderId || o.orderId === groupKeyOrOrderId);
@@ -11799,109 +11829,126 @@ window.openSaleReceiptModal = (groupKeyOrOrderId) => {
     const content = document.getElementById('srm-receipt-content');
     const title = document.getElementById('srm-title');
     const printBtn = document.getElementById('srm-print-btn');
+    const pdfBtn = document.getElementById('srm-download-pdf-btn');
 
     if (title) title.textContent = `Sale Receipt — ${order.orderId}`;
     if (printBtn) printBtn.onclick = () => printSaleReceipt(order);
+    if (pdfBtn) pdfBtn.onclick = () => downloadSaleReceiptPDF(order);
 
-    let rowsHTML = order.items.map((item, idx) => `
+    const meta = getReceiptMeta(order);
+    const showQuickPayBtn = meta.paymentStatus !== 'Paid' && (
+        meta.paymentStatus === 'Pending' ||
+        meta.paymentStatus === 'Due' ||
+        (order.paymentMethod || '').toLowerCase().includes('cod')
+    );
+
+    const adminActionsBar = (showQuickPayBtn || order.shippingLabelUrl) ? `
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:14px; padding:10px 14px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:10px;">
+            ${showQuickPayBtn ? `
+                <button type="button" onclick="quickMarkPaymentReceived('${escapeHtml(order.groupKey)}'); openSaleReceiptModal('${escapeHtml(order.groupKey)}');" class="btn" style="background:var(--accent-green); color:#fff; border:none; padding:6px 12px; border-radius:6px; font-size:0.8rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-check"></i> Mark Payment Received
+                </button>
+            ` : '<div></div>'}
+            ${order.shippingLabelUrl ? `
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span style="font-size:0.8rem; color:var(--text-muted);"><i class="fa-solid fa-file-invoice" style="color:#f59e0b; margin-right:4px;"></i> Shipping Label Attached</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="openOrderShippingLabelModal('${escapeHtml(order.groupKey)}')" style="font-size:0.78rem; background:rgba(245,158,11,0.18); color:#f59e0b; border:1px solid rgba(245,158,11,0.4);">
+                        <i class="fa-solid fa-expand"></i> View / Print Label
+                    </button>
+                </div>
+            ` : ''}
+        </div>
+    ` : '';
+
+    const rowsHTML = order.items.map((item, idx) => `
         <tr>
-            <td style="padding: 8px 10px; border-bottom: 1px solid var(--panel-border); font-size: 0.88rem;">
+            <td class="text-center">${idx + 1}</td>
+            <td>
                 <strong>${escapeHtml(item.itemName)}</strong>
-                <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.itemCategory)}</div>
+                ${item.itemCategory ? `<div style="font-size:0.75rem; color:#64748b; margin-top:2px;">${escapeHtml(item.itemCategory)}</div>` : ''}
             </td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid var(--panel-border); text-align: center; font-weight:600;">${item.qty}</td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid var(--panel-border); text-align: right;">${formatCurrency(item.unitPrice)}</td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid var(--panel-border); text-align: right; font-weight:700; color:var(--accent-green);">${formatCurrency(item.lineTotal)}</td>
+            <td class="text-center">${item.qty}</td>
+            <td class="text-right">${formatCurrency(item.unitPrice)}</td>
+            <td class="text-right" style="font-weight:700;">${formatCurrency(item.lineTotal)}</td>
         </tr>
     `).join('');
 
     content.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 2px dashed var(--panel-border); padding-bottom: 14px; flex-wrap:wrap; gap:10px;">
-            <div>
-                <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--accent-blue); margin: 0;">INVENTORY PRO</h3>
-                <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0 0;">Official Sales & Payment Receipt</p>
-            </div>
-            <div style="text-align: right;">
-                <div style="font-weight: 700; font-size: 1rem; color: var(--text-main);">${escapeHtml(order.orderId)}</div>
-                <div style="font-size: 0.82rem; color: var(--text-muted);">${formatDateDisplay(order.date)}</div>
-            </div>
-        </div>
-
-        <!-- Customer & Order Meta -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; font-size: 0.85rem;">
-            <div>
-                <span style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Customer</span>
-                <strong>${escapeHtml(order.customerName || 'Walk-in Customer')}</strong>
-                ${order.customerPhone ? `<div style="color:var(--text-muted); font-size:0.8rem; margin-top:2px;"><i class="fa-solid fa-phone" style="font-size:0.75rem; color:var(--accent-orange);"></i> ${escapeHtml(order.customerPhone)}</div>` : ''}
-                ${(order.customerWhatsApp || order.customerPhone) ? `
-                    <div style="margin-top:4px;">
-                        <a href="${formatWhatsAppUrl(order.customerWhatsApp || order.customerPhone, `Hello ${order.customerName || ''}, regarding your order #${order.orderId} from INVENTORY PRO:`)}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-chat" style="font-size:0.78rem; padding:3px 9px;" title="Chat with customer on WhatsApp">
-                            <i class="fa-brands fa-whatsapp" style="font-size:0.9rem;"></i> WhatsApp: ${escapeHtml(order.customerWhatsApp || order.customerPhone)}
-                        </a>
-                    </div>
-                ` : ''}
-            </div>
-            <div style="text-align: right;">
-                <span style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Sales Channel</span>
-                <div>${getSaleChannelBadge(order.channel)}</div>
-            </div>
-            <div>
-                <span style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Payment Method</span>
-                <div>${getPaymentBadge(order.paymentMethod)}</div>
-                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Status: <strong>${escapeHtml(order.paymentStatus || 'Paid')}</strong></div>
-                ${(order.paymentStatus !== 'Paid' && (order.paymentStatus === 'Pending' || order.paymentStatus === 'Due' || order.paymentMethod.toLowerCase().includes('cod'))) ? `
-                    <button type="button" onclick="quickMarkPaymentReceived('${order.groupKey}'); openSaleReceiptModal('${order.groupKey}');" class="btn" style="margin-top:6px; background:var(--accent-green); color:#fff; border:none; padding:4px 10px; border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                        <i class="fa-solid fa-check"></i> Mark Payment Received
-                    </button>
-                ` : ''}
-            </div>
-            <div style="text-align: right;">
-                <span style="color:var(--text-muted); display:block; font-size:0.75rem; text-transform:uppercase;">Delivery Method</span>
-                <div>${getDeliveryBadge(order.deliveryMethod, order.trackingNo || order.note)}</div>
-                ${order.trackingNo ? `<div style="font-size:0.75rem; color:var(--accent-orange); font-weight:600; margin-top:2px;">Ref: ${escapeHtml(order.trackingNo)}</div>` : ''}
-            </div>
-        </div>
-
-        ${order.note ? `<div style="padding:8px 12px; background:var(--subcard-bg); border:1px solid var(--panel-border); border-radius:6px; font-size:0.82rem; margin-bottom:14px;"><i class="fa-solid fa-note-sticky" style="color:var(--accent-orange);"></i> <strong>Note:</strong> ${escapeHtml(order.note)}</div>` : ''}
-
-        ${order.shippingLabelUrl ? `
-            <div style="margin-bottom:14px; padding:10px 14px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); border-radius:8px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <i class="fa-solid fa-file-invoice" style="color:#f59e0b; font-size:1.3rem;"></i>
-                    <div>
-                        <div style="font-weight:700; font-size:0.88rem; color:var(--text-main);">Shipping Label Attached</div>
-                        <div style="font-size:0.75rem; color:var(--text-muted);">Waybill slip is securely saved with this order</div>
-                    </div>
+        ${adminActionsBar}
+        <div class="invoice-paper">
+            <div class="inv-header-flex">
+                <div class="inv-brand">
+                    <h1>${RECEIPT_BRAND.siteName}</h1>
+                    <p style="font-weight: 500;">${RECEIPT_BRAND.tagline}</p>
+                    <p>${RECEIPT_BRAND.address}</p>
+                    <p>${RECEIPT_BRAND.contact}</p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openOrderShippingLabelModal('${order.groupKey}')" style="font-size:0.8rem; background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4);">
-                    <i class="fa-solid fa-expand"></i> View / Print Label
-                </button>
+                <div class="inv-meta">
+                    <h2>SALES RECEIPT</h2>
+                    <p><strong>Receipt ID:</strong> ${escapeHtml(order.orderId)}</p>
+                    <p><span>Date:</span> ${escapeHtml(meta.receiptDate)}</p>
+                    <p><span>Payment:</span> <span style="font-weight:700; color:${meta.paymentColor};">${escapeHtml(meta.paymentStatus)}</span></p>
+                </div>
             </div>
-        ` : ''}
 
-        <!-- Items Table -->
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
-            <thead>
-                <tr style="background: rgba(255,255,255,0.04); text-align: left;">
-                    <th style="padding: 8px 10px; font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted);">Item Description</th>
-                    <th style="padding: 8px 10px; font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); text-align: center;">Qty</th>
-                    <th style="padding: 8px 10px; font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); text-align: right;">Price</th>
-                    <th style="padding: 8px 10px; font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); text-align: right;">Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${rowsHTML}
-            </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="3" style="padding: 12px 10px; font-weight: 700; text-align: right; font-size: 1rem;">Total Amount:</td>
-                    <td style="padding: 12px 10px; font-weight: 800; text-align: right; font-size: 1.25rem; color: var(--accent-green);">${formatCurrency(order.totalRevenue)}</td>
-                </tr>
-            </tfoot>
-        </table>
+            <div class="inv-divider"></div>
 
-        <div style="text-align: center; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid var(--panel-border); padding-top: 10px;">
-            Thank you for your business!
+            <div class="inv-billto-box" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px;">
+                <div>
+                    <div class="inv-billto-title">BILL TO / CUSTOMER</div>
+                    <div class="inv-customer-name">${escapeHtml(order.customerName || 'Walk-in Customer')}</div>
+                    ${order.customerPhone ? `<div class="inv-customer-detail">Phone: ${escapeHtml(order.customerPhone)}</div>` : ''}
+                    ${(order.customerWhatsApp || order.customerPhone) ? `
+                        <div style="margin-top:6px;">
+                            <a href="${formatWhatsAppUrl(order.customerWhatsApp || order.customerPhone, `Hello ${order.customerName || ''}, regarding your receipt ${order.orderId} from ${RECEIPT_BRAND.siteName}:`)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#15803d; background:#dcfce7; border:1px solid #86efac; padding:3px 9px; border-radius:6px; text-decoration:none;">
+                                <i class="fa-brands fa-whatsapp" style="font-size:0.9rem;"></i> WhatsApp: ${escapeHtml(order.customerWhatsApp || order.customerPhone)}
+                            </a>
+                        </div>
+                    ` : ''}
+                </div>
+                <div style="text-align:right;">
+                    <div class="inv-billto-title">ORDER DETAILS</div>
+                    <div class="inv-customer-detail"><strong>Channel:</strong> ${escapeHtml(order.channel || 'Retail / In-Store')}</div>
+                    <div class="inv-customer-detail"><strong>Method:</strong> ${escapeHtml(order.paymentMethod || 'Cash')} (${escapeHtml(meta.paymentStatus)})</div>
+                    <div class="inv-customer-detail"><strong>Delivery:</strong> ${escapeHtml(meta.deliveryText)}</div>
+                </div>
+                ${order.note ? `
+                    <div style="grid-column:1 / -1; border-top:1px solid #e2e8f0; padding-top:8px; margin-top:2px;">
+                        <div class="inv-billto-title" style="margin-bottom:2px;">NOTES</div>
+                        <div class="inv-customer-detail">${escapeHtml(order.note)}</div>
+                    </div>
+                ` : ''}
+            </div>
+
+            <div class="table-responsive">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 36px;">#</th>
+                            <th>Item Description</th>
+                            <th class="text-center" style="width: 60px;">Qty</th>
+                            <th class="text-right" style="width: 115px;">Unit Price</th>
+                            <th class="text-right" style="width: 125px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHTML}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="inv-total-wrapper">
+                <div class="inv-total-card">
+                    <span>${meta.totalLabel}</span>
+                    <strong>${formatCurrency(order.totalRevenue)}</strong>
+                </div>
+            </div>
+
+            <div class="inv-footer">
+                <h4>${RECEIPT_BRAND.thankYou}</h4>
+                <p>${RECEIPT_BRAND.footerContact}</p>
+                <p style="color: #94a3b8; font-size: 0.72rem; margin-top: 4px;">${RECEIPT_BRAND.disclaimer}</p>
+            </div>
         </div>
     `;
 
@@ -11914,89 +11961,121 @@ window.closeSaleReceiptModal = () => {
 };
 
 window.printSaleReceipt = (order) => {
-    const printWin = window.open('', '_blank', 'width=800,height=700');
+    const printWin = window.open('', '_blank', 'width=900,height=700');
     if (!printWin) {
         alert('Pop-up was blocked. Please allow pop-ups for this site to print receipts.');
         return;
     }
 
+    const meta = getReceiptMeta(order);
     const rows = order.items.map((item, idx) => `
         <tr>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 9pt;">${idx + 1}</td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 9pt;"><strong>${escapeHtml(item.itemName)}</strong><br><small style="color:#64748b;">${escapeHtml(item.itemCategory)}</small></td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 9pt; text-align: center; font-weight: 600;">${item.qty}</td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 9pt; text-align: right;">${formatCurrency(item.unitPrice)}</td>
-            <td style="padding: 8px 10px; border-bottom: 1px solid #e2e8f0; font-size: 9pt; text-align: right; font-weight: 700;">${formatCurrency(item.lineTotal)}</td>
+            <td class="text-center">${idx + 1}</td>
+            <td>
+                <strong>${escapeHtml(item.itemName)}</strong>
+                ${item.itemCategory ? `<br><small style="color:#64748b;">${escapeHtml(item.itemCategory)}</small>` : ''}
+            </td>
+            <td class="text-center" style="font-weight:600;">${item.qty}</td>
+            <td class="text-right">${formatCurrency(item.unitPrice)}</td>
+            <td class="text-right" style="font-weight:700;">${formatCurrency(item.lineTotal)}</td>
         </tr>
     `).join('');
+
+    const generatedAt = new Date().toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
 
     printWin.document.open();
     printWin.document.write(`<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Sale Receipt - ${order.orderId}</title>
+    <title>Sales Receipt - ${escapeHtml(order.orderId)}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        @page { size: A4 portrait; margin: 15mm; }
+        @page { size: A4 portrait; margin: 12mm 15mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        body { font-family: 'Inter', Arial, sans-serif; background: #fff; color: #1e293b; font-size: 10pt; line-height: 1.4; padding: 15px; }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 12px; border-bottom: 3px solid #10b981; margin-bottom: 16px; }
-        .header h1 { font-size: 18pt; color: #10b981; font-weight: 800; }
-        .header p { font-size: 8.5pt; color: #64748b; margin-top: 2px; }
-        .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .meta-item label { font-size: 7.5pt; color: #64748b; font-weight: 700; text-transform: uppercase; display: block; margin-bottom: 2px; }
-        .meta-item span { font-size: 10.5pt; color: #0f172a; font-weight: 600; }
-        .table { width: 100%; border-collapse: collapse; margin-top: 14px; margin-bottom: 18px; }
-        .table th { background: #f1f5f9; padding: 8px 10px; font-size: 8pt; text-transform: uppercase; color: #475569; font-weight: 700; border-bottom: 2px solid #cbd5e1; }
-        .total-banner { background: #10b981; color: #fff; border-radius: 8px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
-        .total-banner span { font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-        .total-banner strong { font-size: 16pt; font-weight: 800; }
-        .footer { margin-top: 30px; padding-top: 12px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 8pt; color: #94a3b8; }
+        body { font-family: 'Inter', Arial, sans-serif; background: #fff; color: #1e293b; font-size: 10.5pt; line-height: 1.4; }
+
+        .inv-header-flex { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0; gap: 12px; }
+        .inv-brand h1 { color: #2563eb; font-size: 18pt; font-weight: 800; margin: 0 0 3px 0; letter-spacing: -0.5px; }
+        .inv-brand p { color: #64748b; font-size: 8.5pt; margin: 1.5px 0; }
+        .inv-meta { text-align: right; }
+        .inv-meta h2 { color: #2563eb; font-size: 20pt; font-weight: 800; letter-spacing: 1px; margin: 0 0 5px 0; }
+        .inv-meta p { color: #1e293b; font-size: 8.5pt; margin: 2px 0; }
+        .inv-meta p span { color: #64748b; }
+
+        .inv-divider { height: 3px; background: #2563eb; border-radius: 2px; margin: 14px 0 18px 0; }
+
+        .inv-billto-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .inv-billto-title { font-size: 7pt; font-weight: 700; color: #64748b; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 5px; }
+        .inv-customer-name { font-size: 11pt; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+        .inv-customer-detail { font-size: 8.5pt; color: #334155; line-height: 1.45; }
+
+        .inv-table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
+        .inv-table th { background: #2563eb; color: #fff; font-size: 8.5pt; font-weight: 700; padding: 8px 10px; text-align: left; }
+        .inv-table th.text-center, .inv-table td.text-center { text-align: center; }
+        .inv-table th.text-right, .inv-table td.text-right { text-align: right; }
+        .inv-table td { padding: 9px 10px; font-size: 9pt; color: #0f172a; border-bottom: 1px solid #f1f5f9; }
+        .inv-table tbody tr:nth-child(even) { background: #f8fafc; }
+
+        .inv-total-wrapper { display: flex; justify-content: flex-end; margin-top: 16px; margin-bottom: 24px; }
+        .inv-total-card { background: #2563eb; color: #fff; border-radius: 8px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 28px; min-width: 240px; }
+        .inv-total-card span { font-size: 10pt; font-weight: 700; letter-spacing: 0.5px; }
+        .inv-total-card strong { font-size: 12.5pt; font-weight: 800; }
+
+        .inv-footer { border-top: 1px solid #e2e8f0; padding-top: 12px; text-align: center; margin-top: 22px; }
+        .inv-footer h4 { color: #2563eb; font-size: 9pt; font-weight: 700; margin-bottom: 3px; }
+        .inv-footer p { color: #64748b; font-size: 7.5pt; margin: 2px 0; }
     </style>
 </head>
 <body>
-    <div class="header">
+    <div class="inv-header-flex">
+        <div class="inv-brand">
+            <h1>${RECEIPT_BRAND.siteName}</h1>
+            <p style="font-weight: 500;">${RECEIPT_BRAND.tagline}</p>
+            <p>${RECEIPT_BRAND.address}</p>
+            <p>${RECEIPT_BRAND.contact}</p>
+        </div>
+        <div class="inv-meta">
+            <h2>SALES RECEIPT</h2>
+            <p><strong>Receipt ID:</strong> ${escapeHtml(order.orderId)}</p>
+            <p><span>Date:</span> ${escapeHtml(meta.receiptDate)}</p>
+            <p><span>Payment:</span> <strong style="color:${meta.paymentColor};">${escapeHtml(meta.paymentStatus)}</strong></p>
+        </div>
+    </div>
+
+    <div class="inv-divider"></div>
+
+    <div class="inv-billto-box">
         <div>
-            <h1>SALES RECEIPT</h1>
-            <p>Pubudu Inventory Manager Pro</p>
+            <div class="inv-billto-title">BILL TO / CUSTOMER</div>
+            <div class="inv-customer-name">${escapeHtml(order.customerName || 'Walk-in Customer')}</div>
+            ${order.customerPhone ? `<div class="inv-customer-detail">Phone: ${escapeHtml(order.customerPhone)}</div>` : ''}
+            ${order.customerWhatsApp ? `<div class="inv-customer-detail" style="color:#16a34a; font-weight:600;">WhatsApp: ${escapeHtml(order.customerWhatsApp)}</div>` : ''}
         </div>
-        <div style="text-align: right;">
-            <div style="font-size: 13pt; font-weight: 800; color: #0f172a;">${order.orderId}</div>
-            <div style="font-size: 9pt; color: #64748b;">${formatDateDisplay(order.date)}</div>
+        <div style="text-align:right;">
+            <div class="inv-billto-title">ORDER DETAILS</div>
+            <div class="inv-customer-detail"><strong>Channel:</strong> ${escapeHtml(order.channel || 'Retail / In-Store')}</div>
+            <div class="inv-customer-detail"><strong>Method:</strong> ${escapeHtml(order.paymentMethod || 'Cash')} (${escapeHtml(meta.paymentStatus)})</div>
+            <div class="inv-customer-detail"><strong>Delivery:</strong> ${escapeHtml(meta.deliveryText)}</div>
         </div>
+        ${order.note ? `
+            <div style="grid-column:1 / -1; border-top:1px solid #e2e8f0; padding-top:8px;">
+                <div class="inv-billto-title" style="margin-bottom:2px;">NOTES</div>
+                <div class="inv-customer-detail">${escapeHtml(order.note)}</div>
+            </div>
+        ` : ''}
     </div>
 
-    <div class="meta-box">
-        <div class="meta-item">
-            <label>Customer</label>
-            <span>${escapeHtml(order.customerName || 'Walk-in Customer')}</span>
-            ${order.customerPhone ? `<div style="font-size: 8.5pt; color: #475569; margin-top: 2px;">Phone: ${escapeHtml(order.customerPhone)}</div>` : ''}
-            ${order.customerWhatsApp ? `<div style="font-size: 8.5pt; color: #16a34a; font-weight: 600; margin-top: 1px;">WhatsApp: ${escapeHtml(order.customerWhatsApp)}</div>` : ''}
-        </div>
-        <div class="meta-item" style="text-align: right;">
-            <label>Sales Channel</label>
-            <span>${order.channel}</span>
-        </div>
-        <div class="meta-item">
-            <label>Payment Method</label>
-            <span>${order.paymentMethod} <small>(${order.paymentStatus || 'Paid'})</small></span>
-        </div>
-        <div class="meta-item" style="text-align: right;">
-            <label>Delivery Method & Tracking</label>
-            <span>${order.deliveryMethod} ${order.trackingNo ? `[#${order.trackingNo}]` : ''}</span>
-        </div>
-        ${order.note ? `<div class="meta-item" style="grid-column: 1 / -1;"><label>Notes</label><span style="font-size: 9pt; color: #475569;">${order.note}</span></div>` : ''}
-    </div>
-
-    <table class="table">
+    <table class="inv-table">
         <thead>
             <tr>
-                <th style="width: 30px;">#</th>
-                <th style="text-align: left;">Item Description</th>
-                <th style="text-align: center; width: 60px;">Qty</th>
-                <th style="text-align: right; width: 110px;">Unit Price</th>
-                <th style="text-align: right; width: 130px;">Line Total</th>
+                <th class="text-center" style="width: 34px;">#</th>
+                <th>Item Description</th>
+                <th class="text-center" style="width: 56px;">Qty</th>
+                <th class="text-right" style="width: 110px;">Unit Price</th>
+                <th class="text-right" style="width: 120px;">Total</th>
             </tr>
         </thead>
         <tbody>
@@ -12004,22 +12083,249 @@ window.printSaleReceipt = (order) => {
         </tbody>
     </table>
 
-    <div class="total-banner">
-        <span>Total Paid / Amount</span>
-        <strong>${formatCurrency(order.totalRevenue)}</strong>
+    <div class="inv-total-wrapper">
+        <div class="inv-total-card">
+            <span>${meta.totalLabel}</span>
+            <strong>${formatCurrency(order.totalRevenue)}</strong>
+        </div>
     </div>
 
-    <div class="footer">
-        <p>Thank you for your purchase!</p>
-        <p style="margin-top: 4px;">Receipt generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+    <div class="inv-footer">
+        <h4>${RECEIPT_BRAND.thankYou}</h4>
+        <p>${RECEIPT_BRAND.footerContact}</p>
+        <p style="color:#94a3b8; margin-top:4px;">${RECEIPT_BRAND.disclaimer} &bull; Generated on ${escapeHtml(generatedAt)}</p>
     </div>
+
+    <script>
+        window.onload = function() {
+            setTimeout(function() {
+                window.print();
+                setTimeout(function() { window.close(); }, 500);
+            }, 400);
+        };
+    <\/script>
 </body>
 </html>`);
     printWin.document.close();
     printWin.focus();
-    setTimeout(() => {
-        printWin.print();
-    }, 400);
+};
+
+window.downloadSaleReceiptPDF = (order) => {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert('PDF library is still loading. Opening print dialog instead.');
+        printSaleReceipt(order);
+        return;
+    }
+
+    const downloadBtn = document.getElementById('srm-download-pdf-btn');
+    const origHTML = downloadBtn ? downloadBtn.innerHTML : '';
+    if (downloadBtn) {
+        downloadBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating PDF...';
+        downloadBtn.disabled = true;
+    }
+
+    try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const margin = 15;
+        const contentWidth = pageWidth - (margin * 2);
+        const meta = getReceiptMeta(order);
+
+        // 1. Header Brand (Left)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.setTextColor(37, 99, 235);
+        doc.text(RECEIPT_BRAND.siteName, margin, 20);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text(RECEIPT_BRAND.tagline, margin, 25);
+        doc.text(RECEIPT_BRAND.address, margin, 29);
+        doc.text(RECEIPT_BRAND.contact, margin, 33);
+
+        // 2. Header Receipt Meta (Right)
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(20);
+        doc.setTextColor(37, 99, 235);
+        doc.text('SALES RECEIPT', pageWidth - margin, 20, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Receipt ID: ${order.orderId || ''}`, pageWidth - margin, 26, { align: 'right' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(`Date: ${meta.receiptDate}`, pageWidth - margin, 31, { align: 'right' });
+        doc.setFontSize(8.5);
+        doc.text(`Payment: ${meta.paymentStatus}`, pageWidth - margin, 35.5, { align: 'right' });
+
+        // 3. Blue Line Divider
+        const dividerY = 39;
+        doc.setDrawColor(37, 99, 235);
+        doc.setLineWidth(0.8);
+        doc.line(margin, dividerY, pageWidth - margin, dividerY);
+
+        // 4. Customer & Order Details Box
+        const boxY = dividerY + 5;
+        const leftLines = [order.customerName || 'Walk-in Customer'];
+        if (order.customerPhone) leftLines.push(`Phone: ${order.customerPhone}`);
+        if (order.customerWhatsApp) leftLines.push(`WhatsApp: ${order.customerWhatsApp}`);
+
+        const rightLines = [
+            `Channel: ${order.channel || 'Retail / In-Store'}`,
+            `Method: ${order.paymentMethod || 'Cash'} (${meta.paymentStatus})`,
+            `Delivery: ${meta.deliveryText}`
+        ];
+
+        const noteLines = order.note ? doc.splitTextToSize(`Notes: ${order.note}`, contentWidth - 10) : [];
+        const topSectionH = 11 + Math.max(leftLines.length * 4.8, rightLines.length * 4.8);
+        const noteSectionH = noteLines.length > 0 ? (6 + noteLines.length * 4.2) : 0;
+        const boxHeight = Math.max(28, topSectionH + noteSectionH + 3);
+
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(margin, boxY, contentWidth, boxHeight, 3, 3, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('BILL TO / CUSTOMER', margin + 5, boxY + 6);
+        doc.text('ORDER DETAILS', pageWidth - margin - 5, boxY + 6, { align: 'right' });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(leftLines[0], margin + 5, boxY + 12);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        doc.setTextColor(51, 65, 85);
+        let ly = boxY + 17;
+        for (let i = 1; i < leftLines.length; i++) {
+            doc.text(leftLines[i], margin + 5, ly);
+            ly += 4.5;
+        }
+
+        let ry = boxY + 12;
+        rightLines.forEach(line => {
+            const wrapped = doc.splitTextToSize(line, contentWidth * 0.48);
+            doc.text(wrapped[0], pageWidth - margin - 5, ry, { align: 'right' });
+            ry += 4.8;
+        });
+
+        if (noteLines.length > 0) {
+            const sepY = boxY + topSectionH;
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.2);
+            doc.line(margin + 5, sepY, pageWidth - margin - 5, sepY);
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text(noteLines, margin + 5, sepY + 5);
+        }
+
+        // 5. Items Table
+        const tableStartY = boxY + boxHeight + 7;
+        const tableHead = [['#', 'Item Description', 'Qty', 'Unit Price', 'Total']];
+        const tableBody = order.items.map((item, idx) => {
+            const desc = item.itemCategory ? `${item.itemName || 'Item'}\n${item.itemCategory}` : (item.itemName || 'Item');
+            return [
+                String(idx + 1),
+                desc,
+                String(item.qty),
+                formatCurrency(item.unitPrice),
+                formatCurrency(item.lineTotal)
+            ];
+        });
+
+        doc.autoTable({
+            startY: tableStartY,
+            head: tableHead,
+            body: tableBody,
+            theme: 'plain',
+            headStyles: {
+                fillColor: [37, 99, 235],
+                textColor: [255, 255, 255],
+                fontStyle: 'bold',
+                fontSize: 9,
+                cellPadding: 3
+            },
+            bodyStyles: {
+                textColor: [15, 23, 42],
+                fontSize: 9,
+                cellPadding: 3.5
+            },
+            alternateRowStyles: {
+                fillColor: [248, 250, 252]
+            },
+            columnStyles: {
+                0: { cellWidth: 10, halign: 'center' },
+                1: { cellWidth: 'auto' },
+                2: { cellWidth: 18, halign: 'center' },
+                3: { cellWidth: 32, halign: 'right' },
+                4: { cellWidth: 34, halign: 'right', fontStyle: 'bold' }
+            },
+            margin: { left: margin, right: margin }
+        });
+
+        let finalY = doc.lastAutoTable.finalY + 8;
+        if (finalY + 40 > pageHeight) {
+            doc.addPage();
+            finalY = margin + 5;
+        }
+
+        // 6. TOTAL Card (Right-aligned)
+        const totalCardWidth = 76;
+        const totalCardHeight = 14;
+        const totalCardX = pageWidth - margin - totalCardWidth;
+
+        doc.setFillColor(37, 99, 235);
+        doc.roundedRect(totalCardX, finalY, totalCardWidth, totalCardHeight, 2, 2, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text(meta.totalLabel, totalCardX + 5, finalY + 9);
+
+        doc.setFontSize(12);
+        doc.text(formatCurrency(order.totalRevenue), totalCardX + totalCardWidth - 5, finalY + 9, { align: 'right' });
+
+        // 7. Footer
+        const footerY = pageHeight - 22;
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.line(margin, footerY, pageWidth - margin, footerY);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(37, 99, 235);
+        doc.text(RECEIPT_BRAND.thankYou, pageWidth / 2, footerY + 5, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(100, 116, 139);
+        doc.text(RECEIPT_BRAND.footerContact, pageWidth / 2, footerY + 9.5, { align: 'center' });
+
+        doc.setFontSize(7.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text(RECEIPT_BRAND.disclaimer, pageWidth / 2, footerY + 13.5, { align: 'center' });
+
+        const cleanOrderId = (order.orderId || 'Receipt').replace(/[^a-zA-Z0-9-]/g, '_');
+        doc.save(`Sales_Receipt_${cleanOrderId}.pdf`);
+    } catch (err) {
+        console.error('Receipt PDF generation error:', err);
+        alert('Could not generate receipt PDF directly. Opening print view...');
+        printSaleReceipt(order);
+    } finally {
+        if (downloadBtn) {
+            downloadBtn.innerHTML = origHTML;
+            downloadBtn.disabled = false;
+        }
+    }
 };
 
 // 10. Export Sales PDF Report
