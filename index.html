@@ -945,9 +945,13 @@
                             <input type="number" id="add-batch-qty" required min="1" step="1" placeholder="1">
                         </div>
                         <div class="form-group" style="text-align: left;">
-                            <label for="add-batch-price">1 Pcs Buy Price (Rs)</label>
-                            <input type="number" id="add-batch-price" required min="0" step="0.01" placeholder="0.00">
+                            <label for="add-batch-total-price">Buy Price (Rs)</label>
+                            <input type="number" id="add-batch-total-price" required min="0" step="0.01" placeholder="0.00">
                         </div>
+                    </div>
+                    <div class="form-group" style="text-align: left;">
+                        <label for="add-batch-unit-price">1 Pcs Buy Price (Auto Calculated - Rs)</label>
+                        <input type="text" id="add-batch-unit-price" readonly value="0.00" style="font-weight: 600; color: var(--accent-green, #22c55e); cursor: not-allowed; opacity: 0.9;">
                     </div>
                     <div class="form-group" style="text-align: left;">
                         <label for="add-batch-date">Date</label>
@@ -1669,9 +1673,13 @@
                                     <input type="number" id="buy-qty" required min="1" step="1" placeholder="1">
                                 </div>
                                 <div class="form-group">
-                                    <label for="buy-price">1 Pcs Buy Price (Rs)</label>
-                                    <input type="number" id="buy-price" required min="0" step="0.01" placeholder="0.00">
+                                    <label for="buy-total-price">Buy Price (Rs)</label>
+                                    <input type="number" id="buy-total-price" required min="0" step="0.01" placeholder="0.00">
                                 </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="buy-unit-price">1 Pcs Buy Price (Auto Calculated - Rs)</label>
+                                <input type="text" id="buy-unit-price" readonly value="0.00" style="font-weight: 600; color: var(--accent-green, #22c55e); cursor: not-allowed; opacity: 0.9;">
                             </div>
                             <div class="form-group">
                                 <label for="buy-date">Date</label>
@@ -4044,6 +4052,29 @@ document.getElementById('edit-item-category').addEventListener('change', (e) => 
     }
 });
 
+function formatUnitBuyPrice(qty, total) {
+    if (qty > 0 && !isNaN(total) && total >= 0) {
+        const unitPrice = total / qty;
+        const hasSubCent = Math.abs(unitPrice * 100 - Math.round(unitPrice * 100)) > 1e-6;
+        return hasSubCent ? unitPrice.toFixed(4) : unitPrice.toFixed(2);
+    }
+    return '0.00';
+}
+
+const buyQtyInputEl = document.getElementById('buy-qty');
+const buyTotalPriceInputEl = document.getElementById('buy-total-price');
+const buyUnitPriceDisplayEl = document.getElementById('buy-unit-price');
+
+function calculateUnitBuyPrice() {
+    if (!buyUnitPriceDisplayEl) return;
+    const qty = parseInt(buyQtyInputEl?.value, 10);
+    const total = parseFloat(buyTotalPriceInputEl?.value);
+    buyUnitPriceDisplayEl.value = formatUnitBuyPrice(qty, total);
+}
+
+buyQtyInputEl?.addEventListener('input', calculateUnitBuyPrice);
+buyTotalPriceInputEl?.addEventListener('input', calculateUnitBuyPrice);
+
 // Add Item
 addItemForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -4051,8 +4082,13 @@ addItemForm.addEventListener('submit', async (e) => {
 
     const name = document.getElementById('item-name').value;
     const shop = document.getElementById('buy-shop').value;
-    const buyQty = parseInt(document.getElementById('buy-qty').value);
-    const buyPrice = parseFloat(document.getElementById('buy-price').value);
+    const buyQty = parseInt(buyQtyInputEl.value, 10);
+    const totalBuyPrice = parseFloat(buyTotalPriceInputEl.value);
+    if (!buyQty || buyQty <= 0 || isNaN(totalBuyPrice) || totalBuyPrice < 0) {
+        alert("Please enter a valid Buy Qty and Buy Price.");
+        return;
+    }
+    const buyPrice = Math.round((totalBuyPrice / buyQty) * 10000) / 10000;
     const date = document.getElementById('buy-date').value;
     
     const categorySelect = document.getElementById('item-category').value;
@@ -4070,6 +4106,7 @@ addItemForm.addEventListener('submit', async (e) => {
             shop,
             buyQty,
             buyPrice,
+            totalBuyPrice,
             category: category || 'Other',
             sellQty: 0,
             totalRevenue: 0,
@@ -4079,12 +4116,13 @@ addItemForm.addEventListener('submit', async (e) => {
             costOther: 0,
             status: 'in_stock',
             date,
-            batches: [{ shop, buyQty, buyPrice, date }],
+            batches: [{ shop, buyQty, buyPrice, totalBuyPrice, date }],
             photos: [...addItemPhotos],
             timestamp: new Date().toISOString()
         });
         
         addItemForm.reset();
+        calculateUnitBuyPrice();
         addItemPhotos = [];
         renderAddPhotoPreviews();
         document.getElementById('buy-date').valueAsDate = new Date();
@@ -4599,16 +4637,32 @@ document.getElementById('edit-form').addEventListener('submit', async (e) => {
 // ADD BATCH MODAL
 // ============================================================
 
+const addBatchQtyInputEl = document.getElementById('add-batch-qty');
+const addBatchTotalPriceInputEl = document.getElementById('add-batch-total-price');
+const addBatchUnitPriceDisplayEl = document.getElementById('add-batch-unit-price');
+
+function calculateBatchUnitBuyPrice() {
+    if (!addBatchUnitPriceDisplayEl) return;
+    const qty = parseInt(addBatchQtyInputEl?.value, 10);
+    const total = parseFloat(addBatchTotalPriceInputEl?.value);
+    addBatchUnitPriceDisplayEl.value = formatUnitBuyPrice(qty, total);
+}
+
+addBatchQtyInputEl?.addEventListener('input', calculateBatchUnitBuyPrice);
+addBatchTotalPriceInputEl?.addEventListener('input', calculateBatchUnitBuyPrice);
+
 window.openAddBatchModal = (id, name) => {
     document.getElementById('add-batch-item-id').value = id;
     document.getElementById('add-batch-item-name').innerText = name;
     document.getElementById('add-batch-date').valueAsDate = new Date();
+    calculateBatchUnitBuyPrice();
     addBatchModal.classList.remove('hidden');
 };
 
 window.closeAddBatchModal = () => {
     addBatchModal.classList.add('hidden');
     addBatchForm.reset();
+    calculateBatchUnitBuyPrice();
 };
 
 addBatchForm.addEventListener('submit', async (e) => {
@@ -4617,8 +4671,13 @@ addBatchForm.addEventListener('submit', async (e) => {
 
     const id = document.getElementById('add-batch-item-id').value;
     const shop = document.getElementById('add-batch-shop').value;
-    const buyQty = parseInt(document.getElementById('add-batch-qty').value);
-    const buyPrice = parseFloat(document.getElementById('add-batch-price').value);
+    const buyQty = parseInt(addBatchQtyInputEl.value, 10);
+    const totalBuyPrice = parseFloat(addBatchTotalPriceInputEl.value);
+    if (!buyQty || buyQty <= 0 || isNaN(totalBuyPrice) || totalBuyPrice < 0) {
+        alert("Please enter a valid Buy Qty and Buy Price.");
+        return;
+    }
+    const buyPrice = Math.round((totalBuyPrice / buyQty) * 10000) / 10000;
     const date = document.getElementById('add-batch-date').value;
 
     const submitBtn = addBatchForm.querySelector('button[type="submit"]');
@@ -4631,7 +4690,7 @@ addBatchForm.addEventListener('submit', async (e) => {
         if (!item) throw new Error("Item not found");
 
         const batches = getBatches(item);
-        batches.push({ shop, buyQty, buyPrice, date });
+        batches.push({ shop, buyQty, buyPrice, totalBuyPrice, date });
 
         const newTotalBuyQty = item.buyQty + buyQty;
         const availableQty = newTotalBuyQty - (item.sellQty || 0);
