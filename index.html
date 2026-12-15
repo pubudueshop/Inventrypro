@@ -860,6 +860,10 @@
                         <label for="edit-custom-category">Custom Category Name</label>
                         <input type="text" id="edit-custom-category" placeholder="Enter custom category">
                     </div>
+                    <div class="form-group" style="text-align: left;">
+                        <label for="edit-storage-location"><i class="fa-solid fa-location-dot" style="color: var(--accent-blue);"></i> Storage Location <small style="color: var(--text-muted); font-weight: normal;">(e.g. Box 1, Box 2, A2)</small></label>
+                        <input type="text" id="edit-storage-location" list="storage-location-list" placeholder="e.g. Box 1, Box 2, A2" autocomplete="off">
+                    </div>
                     <div class="form-row">
                         <div class="form-group" style="text-align: left;">
                             <label for="edit-buy-qty">Total Buy Qty</label>
@@ -1667,6 +1671,11 @@
                                 <label for="custom-category">Custom Category Name</label>
                                 <input type="text" id="custom-category" placeholder="Enter custom category">
                             </div>
+                            <div class="form-group">
+                                <label for="storage-location"><i class="fa-solid fa-location-dot" style="color: var(--accent-blue);"></i> Storage Location <small style="color: var(--text-muted); font-weight: normal;">(Optional)</small></label>
+                                <input type="text" id="storage-location" list="storage-location-list" placeholder="e.g. Box 1, Box 2, A2" autocomplete="off">
+                                <datalist id="storage-location-list"></datalist>
+                            </div>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="buy-qty">Buy Qty</label>
@@ -1710,7 +1719,7 @@
                             <div class="filter-controls-container">
                                 <div class="search-box-wrapper">
                                     <i class="fa-solid fa-magnifying-glass"></i>
-                                    <input type="text" id="search-input" placeholder="Search item, shop, category...">
+                                    <input type="text" id="search-input" placeholder="Search item, location (Box 1, A2), shop, category...">
                                     <button id="search-btn" class="btn btn-primary btn-search">
                                         <i class="fa-solid fa-magnifying-glass"></i> Search
                                     </button>
@@ -1730,6 +1739,13 @@
                                             <option value="Toys & Hobbies">Toys & Hobbies</option>
                                             <option value="Automotive">Automotive</option>
                                             <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-group">
+                                        <label for="filter-location" style="margin-bottom:0; font-size: 0.85rem; font-weight: 500;">Location:</label>
+                                        <select id="filter-location">
+                                            <option value="">All Locations</option>
+                                            <option value="__NONE__">No Location (Not Set)</option>
                                         </select>
                                     </div>
                                     <div class="filter-group">
@@ -4094,6 +4110,7 @@ addItemForm.addEventListener('submit', async (e) => {
     const categorySelect = document.getElementById('item-category').value;
     const customCategory = document.getElementById('custom-category').value.trim();
     const category = categorySelect === 'Other' ? (customCategory || 'Other') : categorySelect;
+    const storageLocation = (document.getElementById('storage-location')?.value || '').trim();
 
     const submitBtn = addItemForm.querySelector('button[type="submit"]');
     const originalText = submitBtn.innerHTML;
@@ -4107,6 +4124,7 @@ addItemForm.addEventListener('submit', async (e) => {
             buyQty,
             buyPrice,
             totalBuyPrice,
+            storageLocation,
             category: category || 'Other',
             sellQty: 0,
             totalRevenue: 0,
@@ -4277,13 +4295,19 @@ window.openSellModal = (id, name, availableQty, currentSellQty, currentRevenue, 
     document.getElementById('sell-current-revenue').value = currentRevenue;
     document.getElementById('sell-item-buy-price').value = buyPrice;
     
-    document.getElementById('sell-modal-item-name').innerText = name;
+    const targetItem = inventoryData.find(i => i.id === id);
+    const sellNameEl = document.getElementById('sell-modal-item-name');
+    if (sellNameEl) {
+        const loc = (targetItem?.storageLocation || '').trim();
+        sellNameEl.innerHTML = loc
+            ? `${escapeHtml(name)} <span class="badge" style="background: rgba(59, 130, 246, 0.14); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.74rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-left: 6px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(loc)}</span>`
+            : escapeHtml(name);
+    }
     document.getElementById('sell-max-display').innerText = availableQty;
     
     document.getElementById('sell-input-qty').max = availableQty;
     document.getElementById('sell-input-qty').value = availableQty;
     
-    const targetItem = inventoryData.find(i => i.id === id);
     const pricing = getItemSellingPricing(targetItem || { buyPrice });
     document.getElementById('sell-input-price').value = pricing.sellingPrice > 0 ? pricing.sellingPrice.toFixed(2) : "";
     document.getElementById('sell-input-price').placeholder = pricing.sellingPrice > 0 ? `Suggested: Rs ${pricing.sellingPrice.toFixed(2)}` : "0.00";
@@ -4517,7 +4541,7 @@ sellForm.addEventListener('submit', async (e) => {
 });
 
 // Open/Close Edit Modal
-window.openEditModal = (id, name, shop, buyQty, buyPrice, sellQty, revenue, date, category) => {
+window.openEditModal = (id, name, shop, buyQty, buyPrice, sellQty, revenue, date, category, focusLocation = false) => {
     document.getElementById('edit-item-id').value = id;
     document.getElementById('edit-current-sell-qty').value = sellQty;
     document.getElementById('edit-current-revenue').value = revenue;
@@ -4553,12 +4577,17 @@ window.openEditModal = (id, name, shop, buyQty, buyPrice, sellQty, revenue, date
         editCustomInput.required = true;
     }
 
-    // Load existing photos into edit form
+    // Load existing photos & storage location into edit form
     const currentItem = inventoryData.find(i => i.id === id);
+    const editLocInput = document.getElementById('edit-storage-location');
+    if (editLocInput) editLocInput.value = (currentItem && currentItem.storageLocation) ? currentItem.storageLocation : '';
     editItemPhotos = (currentItem && Array.isArray(currentItem.photos)) ? [...currentItem.photos] : [];
     renderEditPhotoPreviews();
 
     document.getElementById('edit-modal').classList.remove('hidden');
+    if (focusLocation && editLocInput) {
+        setTimeout(() => editLocInput.focus(), 50);
+    }
 };
 
 window.closeEditModal = () => {
@@ -4586,6 +4615,7 @@ document.getElementById('edit-form').addEventListener('submit', async (e) => {
     const categorySelect = document.getElementById('edit-item-category').value;
     const customCategory = document.getElementById('edit-custom-category').value.trim();
     const category = categorySelect === 'Other' ? (customCategory || 'Other') : categorySelect;
+    const storageLocation = (document.getElementById('edit-storage-location')?.value || '').trim();
 
     if (buyQty < sellQty) {
         alert(`Cannot set Buy Qty below already sold quantity (${sellQty}).`);
@@ -4605,6 +4635,7 @@ document.getElementById('edit-form').addEventListener('submit', async (e) => {
         
         let updateData = {
             name, shop, buyQty, buyPrice, date, status,
+            storageLocation,
             category: category || 'Other',
             photos: [...editItemPhotos]
         };
@@ -4802,8 +4833,11 @@ window.openShopDetailsModal = (id) => {
     const categoryBadge = getCategoryBadge(item.category);
 
     // Title
+    const locBadge = item.storageLocation
+        ? `<span class="badge" style="background: rgba(59, 130, 246, 0.14); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.storageLocation)}</span>`
+        : '';
     document.getElementById('shop-details-item-title').innerHTML = `
-        <span>${item.name}</span> ${categoryBadge}
+        <span>${escapeHtml(item.name)}</span> ${categoryBadge} ${locBadge}
     `;
 
     // Photos Gallery in Shop Details
@@ -5185,6 +5219,7 @@ function getFilteredData() {
     const start = filterStartDate.value;
     const end = filterEndDate.value;
     const category = document.getElementById('filter-category').value;
+    const locationFilter = document.getElementById('filter-location')?.value || '';
     const searchKeyword = document.getElementById('search-input').value.trim().toLowerCase();
     
     let data = inventoryData;
@@ -5209,16 +5244,25 @@ function getFilteredData() {
             }
         });
     }
+
+    if (locationFilter) {
+        data = data.filter(item => {
+            const loc = (item.storageLocation || '').trim();
+            if (locationFilter === '__NONE__') return !loc;
+            return loc === locationFilter;
+        });
+    }
     
     if (searchKeyword) {
         data = data.filter(item => {
             const name = (item.name || '').toLowerCase();
             const shop = (item.shop || '').toLowerCase();
             const cat = (item.category || 'uncategorized').toLowerCase();
+            const storageLoc = (item.storageLocation || '').toLowerCase();
             const batches = getBatches(item);
             const batchShops = batches.map(b => (b.shop || '').toLowerCase()).join(' ');
             const batchDates = batches.map(b => b.date || '').join(' ');
-            return name.includes(searchKeyword) || shop.includes(searchKeyword) || cat.includes(searchKeyword) || batchShops.includes(searchKeyword) || batchDates.includes(searchKeyword);
+            return name.includes(searchKeyword) || shop.includes(searchKeyword) || cat.includes(searchKeyword) || storageLoc.includes(searchKeyword) || batchShops.includes(searchKeyword) || batchDates.includes(searchKeyword);
         });
     }
     
@@ -5388,11 +5432,15 @@ function renderTable() {
             </td>
         `;
 
+        const locationBadge = (item.storageLocation && item.storageLocation.trim())
+            ? `<span class="badge" onclick="openEditModal('${item.id}', '${safeEscape(item.name)}', '${safeEscape(item.shop)}', ${item.buyQty}, ${item.buyPrice}, ${item.sellQty || 0}, ${item.totalRevenue || 0}, '${item.date}', '${safeEscape(item.category || '')}', true)" style="background: rgba(59, 130, 246, 0.14); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin-left: 4px;" title="Storage Location (click to edit)"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.storageLocation.trim())}</span>`
+            : `<button type="button" onclick="openEditModal('${item.id}', '${safeEscape(item.name)}', '${safeEscape(item.shop)}', ${item.buyQty}, ${item.buyPrice}, ${item.sellQty || 0}, ${item.totalRevenue || 0}, '${item.date}', '${safeEscape(item.category || '')}', true)" style="background: none; border: 1px dashed rgba(148, 163, 184, 0.35); color: var(--text-muted); font-size: 0.71rem; padding: 1px 6px; border-radius: 6px; cursor: pointer; margin-left: 4px; font-family: inherit;" title="Click to add storage location"><i class="fa-solid fa-location-dot"></i> + Location</button>`;
+
         rows.push(`
             <tr>
                 <td>${formatDateDisplay(item.date)}</td>
                 <td style="text-align: center; vertical-align: middle;">${photoDisplay}</td>
-                <td><strong>${escapeHtml(item.name)}</strong> ${categoryBadge}${sellingPriceBadge}${shopDisplay}</td>
+                <td><strong>${escapeHtml(item.name)}</strong> ${categoryBadge}${locationBadge}${sellingPriceBadge}${shopDisplay}</td>
                 <td>${item.buyQty}</td>
                 <td>${batches.length > 1 ? '<small style="color:var(--text-muted)">Avg: </small>' : ''}${formatCurrency(avgBuyPrice)}</td>
                 ${sellingPriceCell}
@@ -5488,6 +5536,7 @@ function handleFilterChange() {
 filterStartDate.addEventListener('change', handleFilterChange);
 filterEndDate.addEventListener('change', handleFilterChange);
 document.getElementById('filter-category').addEventListener('change', handleFilterChange);
+document.getElementById('filter-location')?.addEventListener('change', handleFilterChange);
 
 let searchDebounceTimer = null;
 const searchInputEl = document.getElementById('search-input');
@@ -5503,6 +5552,8 @@ clearFilterBtn.addEventListener('click', () => {
     filterStartDate.value = '';
     filterEndDate.value = '';
     document.getElementById('filter-category').value = '';
+    const filterLocEl = document.getElementById('filter-location');
+    if (filterLocEl) filterLocEl.value = '';
     document.getElementById('search-input').value = '';
     handleFilterChange();
 });
@@ -9462,6 +9513,30 @@ function populateAllShopSuggestions() {
 
     const billDatalist = document.getElementById('bill-shop-suggestions-list');
     if (billDatalist) billDatalist.innerHTML = optionsHtml;
+
+    // Populate unique storage location suggestions & filter dropdown
+    const allLocationsSet = new Set();
+    inventoryData.forEach(item => {
+        if (item.storageLocation && item.storageLocation.trim()) {
+            allLocationsSet.add(item.storageLocation.trim());
+        }
+    });
+    const sortedLocations = Array.from(allLocationsSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+
+    const locDatalist = document.getElementById('storage-location-list');
+    if (locDatalist) {
+        locDatalist.innerHTML = sortedLocations.map(l => `<option value="${escapeHtml(l)}"></option>`).join('');
+    }
+
+    const filterLocSelect = document.getElementById('filter-location');
+    if (filterLocSelect) {
+        const currentVal = filterLocSelect.value;
+        filterLocSelect.innerHTML = `<option value="">All Locations</option><option value="__NONE__">No Location (Not Set)</option>` +
+            sortedLocations.map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('');
+        if (currentVal && (currentVal === '__NONE__' || allLocationsSet.has(currentVal))) {
+            filterLocSelect.value = currentVal;
+        }
+    }
 }
 
 // ── Bills Shop Filter Dropdown ─────────────────────────────
@@ -10460,14 +10535,15 @@ function renderPosSearchDropdown(query = '') {
     const cleanQuery = (query || '').trim().toLowerCase();
     const queryTokens = cleanQuery ? cleanQuery.split(/\s+/).filter(Boolean) : [];
 
-    // Filter items matching all keywords across name, category, item code, barcode, or shop
+    // Filter items matching all keywords across name, category, item code, barcode, storage location, or shop
     const filtered = items.filter(item => {
         if (queryTokens.length === 0) return true;
         const name = (item.name || '').toLowerCase();
         const cat = (item.category || '').toLowerCase();
         const code = (item.itemCode || item.barcode || item.sku || '').toLowerCase();
         const shop = (item.shop || '').toLowerCase();
-        const combined = `${name} ${cat} ${code} ${shop}`;
+        const storageLoc = (item.storageLocation || '').toLowerCase();
+        const combined = `${name} ${cat} ${code} ${shop} ${storageLoc}`;
         return queryTokens.every(token => combined.includes(token));
     });
 
@@ -10519,6 +10595,7 @@ function renderPosSearchDropdown(query = '') {
                     <span class="pos-item-title">${displayName}</span>
                     <div class="pos-item-meta">
                         <span class="pos-item-category-chip">${categoryName}</span>
+                        ${item.storageLocation ? `<span style="font-size: 0.72rem; color: #60a5fa; font-weight: 600;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(item.storageLocation)}</span>` : ''}
                         ${item.itemCode ? `<span style="font-size: 0.72rem; color: var(--accent-blue);">${escapeHtml(item.itemCode)}</span>` : ''}
                     </div>
                 </div>
