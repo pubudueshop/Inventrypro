@@ -64,6 +64,96 @@
             } else {
                 window.updateThemeUI(initialTheme);
             }
+
+            // ============================================================
+            // 🖥️ AUTO-FIT SCREEN OPTIMIZER (Fits 100% browser zoom cleanly)
+            // ============================================================
+            var FIT_STORAGE_KEY = 'inventory_pro_screen_fit';
+            var currentAppliedZoom = 1;
+            var isApplyingFit = false;
+            var fitResizeTimer = null;
+
+            window.getScreenFitMode = function() {
+                try {
+                    var saved = localStorage.getItem(FIT_STORAGE_KEY);
+                    if (saved === 'auto' || saved === '1' || saved === '0.9' || saved === '0.85' || saved === '0.8' || saved === '0.75') {
+                        return saved;
+                    }
+                } catch(e) {}
+                return 'auto';
+            };
+
+            function computeAutoZoom(rawW, rawH) {
+                if (rawW <= 768) return 1;
+                var wScale = rawW / 1520;
+                var hScale = rawH / 820;
+                var z = Math.min(1, wScale, hScale);
+                if (z >= 0.97) return 1;
+                return Math.max(0.75, Math.round(z * 100) / 100);
+            }
+
+            function updateScreenFitUI(mode, appliedZoom) {
+                var selectEl = document.getElementById('screen-fit-select');
+                var badgeEl = document.getElementById('screen-fit-badge');
+                if (selectEl && selectEl.value !== mode) {
+                    selectEl.value = mode;
+                }
+                if (badgeEl) {
+                    badgeEl.textContent = Math.round(appliedZoom * 100) + '%';
+                }
+            }
+
+            window.applyScreenFit = function(explicitMode) {
+                var mode = explicitMode || window.getScreenFitMode();
+                var supportsZoom = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '0.8');
+                var prevZoom = supportsZoom ? (parseFloat(document.documentElement.style.zoom) || currentAppliedZoom || 1) : 1;
+                var rawW = Math.round(window.innerWidth * prevZoom);
+                var rawH = Math.round(window.innerHeight * prevZoom);
+
+                var targetZoom = 1;
+                if (mode === 'auto') {
+                    targetZoom = computeAutoZoom(rawW, rawH);
+                } else {
+                    var parsed = parseFloat(mode);
+                    targetZoom = (!isNaN(parsed) && parsed >= 0.7 && parsed <= 1.2) ? parsed : 1;
+                }
+
+                if (Math.abs(targetZoom - currentAppliedZoom) >= 0.015 || explicitMode) {
+                    isApplyingFit = true;
+                    currentAppliedZoom = targetZoom;
+                    if (supportsZoom) {
+                        document.documentElement.style.zoom = targetZoom === 1 ? '' : String(targetZoom);
+                        document.documentElement.style.fontSize = '';
+                    } else {
+                        document.documentElement.style.fontSize = targetZoom === 1 ? '' : (Math.round(16 * targetZoom * 10) / 10) + 'px';
+                    }
+                    setTimeout(function() { isApplyingFit = false; }, 100);
+                }
+                updateScreenFitUI(mode, currentAppliedZoom);
+            };
+
+            window.setScreenFitMode = function(mode) {
+                try {
+                    localStorage.setItem(FIT_STORAGE_KEY, mode);
+                } catch(e) {}
+                window.applyScreenFit(mode);
+            };
+
+            window.applyScreenFit();
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    window.applyScreenFit();
+                });
+            }
+            window.addEventListener('resize', function() {
+                if (isApplyingFit) return;
+                clearTimeout(fitResizeTimer);
+                fitResizeTimer = setTimeout(function() {
+                    if (window.getScreenFitMode() === 'auto') {
+                        window.applyScreenFit();
+                    }
+                }, 150);
+            });
         })();
     </script>
     <style>
@@ -1548,6 +1638,19 @@
                 <button id="export-pdf-btn" class="btn btn-secondary">
                     <i class="fa-solid fa-file-pdf"></i> Export PDF
                 </button>
+                <!-- 🖥️ Screen Auto-Fit Control -->
+                <div class="screen-fit-control" title="Auto-optimize page zoom to fit your screen">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                    <select id="screen-fit-select" onchange="setScreenFitMode(this.value)" aria-label="Screen Fit Zoom">
+                        <option value="auto">Auto Fit</option>
+                        <option value="1">100%</option>
+                        <option value="0.9">90%</option>
+                        <option value="0.85">85%</option>
+                        <option value="0.8">80%</option>
+                        <option value="0.75">75%</option>
+                    </select>
+                    <span id="screen-fit-badge" class="screen-fit-badge">100%</span>
+                </div>
                 <!-- 🌙☀️ Theme Toggle Button -->
                 <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch to Light Theme" aria-label="Toggle Theme">
                     <i class="fa-solid fa-sun" id="theme-toggle-icon"></i>

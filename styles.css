@@ -74,6 +74,7 @@
 html {
     max-width: 100%;
     overflow-x: clip;
+    background-color: var(--bg-color);
 }
 
 body {
@@ -1503,6 +1504,11 @@ tbody tr:hover {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         color-adjust: exact !important;
+    }
+
+    html {
+        zoom: 1 !important;
+        font-size: 16px !important;
     }
 
     body {
@@ -3482,6 +3488,93 @@ tbody tr:hover {
     color: #0f172a;
 }
 
+/* Screen Fit Auto-Optimize Control */
+.screen-fit-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: var(--border-radius-sm);
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.screen-fit-control i {
+    color: var(--accent-blue);
+    font-size: 0.82rem;
+}
+
+.screen-fit-control select {
+    width: auto;
+    padding: 2px 4px;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.screen-fit-control select:focus {
+    box-shadow: none;
+    outline: none;
+}
+
+.screen-fit-badge {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.18);
+    color: var(--accent-blue);
+    font-size: 0.74rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+[data-theme="light"] .screen-fit-control {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+/* Desktop / Laptop Compact Fit so all columns & panels show cleanly */
+@media (min-width: 1025px) {
+    .content-grid {
+        grid-template-columns: minmax(270px, 315px) minmax(0, 1fr);
+        gap: clamp(12px, 1.5vw, 20px);
+    }
+
+    .dashboard {
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 12px;
+    }
+
+    .stat-card {
+        padding: 14px 16px;
+        gap: 12px;
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        font-size: 1.15rem;
+    }
+
+    #inventory-table th {
+        white-space: normal;
+        line-height: 1.25;
+        font-size: 0.78rem;
+        padding: 10px 8px;
+    }
+
+    #inventory-table td {
+        padding: 10px 8px;
+        font-size: 0.85rem;
+    }
+}
+
 /* ============================================================
    📱 COMPREHENSIVE RESPONSIVE & AUTO-FIT SCREEN RULES
    ============================================================ */
@@ -3531,6 +3624,9 @@ tbody tr:hover {
 }
 
 @media (max-width: 768px) {
+    .screen-fit-control {
+        display: none;
+    }
     .glass-header {
         flex-direction: column;
         align-items: stretch;
