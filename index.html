@@ -1267,7 +1267,7 @@
                         <strong id="sd-total-revenue" style="font-size: 1.05rem; color: var(--accent-green);">Rs 0.00</strong>
                     </div>
                     <div style="background: var(--subcard-bg); padding: 10px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.3); text-align: center;">
-                        <span style="font-size: 0.72rem; color: var(--accent-green); display: block; font-weight: 600;"><i class="fa-solid fa-tag"></i> Selling Price (+40%)</span>
+                        <span style="font-size: 0.72rem; color: var(--accent-green); display: block; font-weight: 600;"><i class="fa-solid fa-tag"></i> Selling Price (40% Margin)</span>
                         <strong id="sd-selling-price" style="font-size: 1.05rem; color: var(--accent-green);">Rs 0.00</strong>
                     </div>
                 </div>
@@ -1872,7 +1872,7 @@
                                         <th>Item</th>
                                         <th>Buy Qty</th>
                                         <th>Buy Price (1 Pcs)</th>
-                                        <th style="color: var(--accent-green); white-space: nowrap;">Selling Price (1 Pcs)<br><small style="font-size: 0.72rem; font-weight: normal; opacity: 0.85;">(+40%)</small></th>
+                                        <th style="color: var(--accent-green); white-space: nowrap;">Selling Price (1 Pcs)<br><small style="font-size: 0.72rem; font-weight: normal; opacity: 0.85;">(40% Margin)</small></th>
                                         <th>Total Buy</th>
                                         <th>Sell Qty</th>
                                         <th>Total Sell</th>
@@ -4058,7 +4058,7 @@ function getBatches(item) {
     }];
 }
 
-// Helper: calculate selling price based on highest purchase price across all shops/batches + 40% markup
+// Helper: calculate selling price based on highest purchase price across all shops/batches using 40% profit margin: Cost / (1 - Margin)
 function getItemSellingPricing(item) {
     if (!item) return { maxBuyPrice: 0, sellingPrice: 0, batchCount: 0 };
     const batches = getBatches(item);
@@ -4074,7 +4074,8 @@ function getItemSellingPricing(item) {
         buyPrices.push(directBuy);
     }
     const maxBuyPrice = buyPrices.length > 0 ? Math.max(...buyPrices) : 0;
-    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice * 1.40) * 100) / 100 : 0;
+    const profitMargin = 0.40;
+    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice / (1 - profitMargin)) * 100) / 100 : 0;
     return {
         maxBuyPrice,
         sellingPrice,
@@ -5004,7 +5005,7 @@ window.openShopDetailsModal = (id) => {
     const elSell = document.getElementById('sd-selling-price');
     if (elSell) {
         elSell.textContent = formatCurrency(pricing.sellingPrice);
-        elSell.title = `Highest buy price: ${formatCurrency(pricing.maxBuyPrice)} + 40%`;
+        elSell.title = `Highest buy price: ${formatCurrency(pricing.maxBuyPrice)} / (1 - 0.40) [40% Margin]`;
     }
 
     // Render Shop Summary Breakdown Table
@@ -5520,7 +5521,7 @@ function renderTable() {
 
         const sellingPriceBadge = pricing.sellingPrice > 0 ? `
             <div style="margin-top: 4px;">
-                <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Selling Price: ${formatCurrency(pricing.sellingPrice)} (Highest Buy: ${formatCurrency(pricing.maxBuyPrice)} + 40%)">
+                <span class="badge" style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;" title="Selling Price: ${formatCurrency(pricing.sellingPrice)} (Highest Buy: ${formatCurrency(pricing.maxBuyPrice)}, 40% Margin)">
                     <i class="fa-solid fa-tag"></i> Sell: ${formatCurrency(pricing.sellingPrice)}
                 </span>
             </div>
@@ -5530,7 +5531,7 @@ function renderTable() {
             <td style="white-space: nowrap;">
                 <strong style="color: var(--accent-green); font-size: 0.95rem;">${formatCurrency(pricing.sellingPrice)}</strong>
                 <div style="font-size: 0.72rem; color: var(--text-muted);">
-                    ${pricing.batchCount > 1 ? `<span title="Calculated from highest shop purchase price (${formatCurrency(pricing.maxBuyPrice)})">Max Buy: ${formatCurrency(pricing.maxBuyPrice)}</span>` : `${formatCurrency(pricing.maxBuyPrice)}`} <span style="color: var(--accent-green); font-weight: 600;">+40%</span>
+                    ${pricing.batchCount > 1 ? `<span title="Calculated from highest shop purchase price (${formatCurrency(pricing.maxBuyPrice)})">Max Buy: ${formatCurrency(pricing.maxBuyPrice)}</span>` : `${formatCurrency(pricing.maxBuyPrice)}`} <span style="color: var(--accent-green); font-weight: 600;">40% Margin</span>
                 </div>
             </td>
         `;
@@ -5764,7 +5765,7 @@ exportPdfBtn.addEventListener('click', () => {
 
     pdfDoc.autoTable({
         startY: 35,
-        head: [['Date', 'Item Name', 'Buy Qty', '1 Pcs Buy', 'Sell Price (+40%)', 'Total Buy', 'Sell Qty', 'Total Sell', 'Add. Costs', 'Net Profit']],
+        head: [['Date', 'Item Name', 'Buy Qty', '1 Pcs Buy', 'Sell Price (40% Margin)', 'Total Buy', 'Sell Qty', 'Total Sell', 'Add. Costs', 'Net Profit']],
         body: tableBody,
         theme: 'striped',
         headStyles: { fillColor: [41, 128, 185] },
@@ -10690,7 +10691,7 @@ function renderPosSearchDropdown(query = '') {
         const stockBadgeClass = stockQty > 2 ? 'in-stock' : 'low-stock';
         const buyPrice = (item.buyPrice && item.buyPrice > 0) ? `Buy: ${formatCurrency(item.buyPrice)}` : '';
         const pricing = getItemSellingPricing(item);
-        const sellPriceTag = pricing.sellingPrice > 0 ? `<span class="pos-item-price-tag" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3);" title="Calculated Sell (+40%): ${formatCurrency(pricing.sellingPrice)}">Sell: ${formatCurrency(pricing.sellingPrice)}</span>` : '';
+        const sellPriceTag = pricing.sellingPrice > 0 ? `<span class="pos-item-price-tag" style="background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3);" title="Calculated Sell (40% Margin): ${formatCurrency(pricing.sellingPrice)}">Sell: ${formatCurrency(pricing.sellingPrice)}</span>` : '';
 
         html += `
             <div class="pos-dropdown-item${activeClass}" data-item-id="${item.id}" tabindex="0">

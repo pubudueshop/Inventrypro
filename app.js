@@ -129,7 +129,8 @@ function getItemSellingPricing(item) {
     const directBuy = parseFloat(item.buyPrice);
     if (!isNaN(directBuy) && directBuy > 0) buyPrices.push(directBuy);
     const maxBuyPrice = buyPrices.length > 0 ? Math.max(...buyPrices) : 0;
-    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice * 1.40) * 100) / 100 : 0;
+    const profitMargin = 0.40;
+    const sellingPrice = maxBuyPrice > 0 ? Math.round((maxBuyPrice / (1 - profitMargin)) * 100) / 100 : 0;
     return { maxBuyPrice, sellingPrice };
 }
 
